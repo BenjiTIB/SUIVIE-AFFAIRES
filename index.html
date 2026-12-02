@@ -425,24 +425,27 @@ addEventListener('hashchange', route);
 $('#addch').addEventListener('click', () => drawerChantier(null));
 
 /* ============ page d'accueil : portefeuille ============ */
+const incomplet = (X) => !(X.devis || []).length || !(X.pointages || []).length;
+const INC_TIP = 'Pas de devis ou pas de pointages saisis : la marge ne compte que les achats Graneet, elle est donc surestimée.';
+const badgeInc = (X) => incomplet(X) ? ` <span class="b warn" title="${INC_TIP}">Données incomplètes</span>` : '';
 async function renderHome() {
   view.innerHTML = '<div class="loading">Chargement des affaires…</div>';
   const rows = [];
-  for (const c of LIST) { try { await ensure(c.id); rows.push([c, calc(cache[c.id])]); } catch (e) { rows.push([c, null]); } }
+  for (let i = 0; i < LIST.length; i += 10) rows.push(...await Promise.all(LIST.slice(i, i + 10).map(c => ensure(c.id).then(() => [c, calc(cache[c.id])], () => [c, null]))));
   const act = rows.filter(([c, R]) => R && c.actif !== false);
   const s = (k) => act.reduce((a, [, R]) => a + R.K[k], 0);
-  const tm = s('marche'), tmg = s('marge');
+  const tm = s('marche'), tmg = s('marge'), nInc = act.filter(([c]) => incomplet(cache[c.id])).length;
   view.innerHTML = `<div class="top"><div class="crumb">Groupe TIB · TIB Interior</div><div class="th"><h1>Toutes les affaires<div class="meta">${act.length} affaire${act.length > 1 ? 's' : ''} suivie${act.length > 1 ? 's' : ''} · données Graneet mises à jour chaque matin à 7 h 45</div></h1><button class="btn" type="button" id="addch2">+ Nouvelle affaire</button></div><div style="height:16px"></div></div>
   <div class="content fadein">
     <div class="kpis">
       ${kpi('Marché total HT', E0(tm), 'Somme des marchés Graneet')}
       ${kpi('Facturé HT', E0(s('facture')), tm ? P(s('facture') / tm) + ' du marché' : '')}
       ${kpi('Prix de revient prévisionnel', E0(s('pr')), 'Dépenses + reste à faire')}
-      ${kpi('Marge prévisionnelle', E0(tmg), tm ? P(tmg / tm) + ' du marché' : '', tmg < 0, true)}
+      ${kpi('Marge prévisionnelle', E0(tmg), (tm ? P(tmg / tm) + ' du marché' : '') + (nInc ? ` · dont ${nInc} affaire${nInc > 1 ? 's' : ''} incomplète${nInc > 1 ? 's' : ''}` : ''), tmg < 0, true)}
     </div>
     <div class="card"><div class="hd"><h2>Affaires</h2><span class="sub">Cliquez sur une ligne pour ouvrir l'affaire</span></div>
       <div class="tw"><table><thead><tr><th class="l">Affaire</th><th class="l">Client</th><th>Marché HT</th><th>Facturé</th><th>Dépenses à date</th><th>Prix de revient prév.</th><th>Marge prév.</th><th>Marge %</th><th class="l">Points d'attention</th><th>Synchro Graneet</th></tr></thead>
-      <tbody>${rows.map(([c, R]) => R ? `<tr class="click" data-go="#/c/${c.id}/synthese"><td class="l"><b>${esc(c.ref_code)}</b> · ${esc(c.nom)}${c.actif === false ? ' <span class="b mut">Archivée</span>' : ''}</td><td class="l">${esc(c.client || '—')}</td><td>${E0(R.K.marche)}</td><td>${P(R.K.avFact)}</td><td>${E0(R.K.depenses)}</td><td>${E0(R.K.pr)}</td><td${sgn(R.K.marge)}><b>${E0(R.K.marge)}</b></td><td${sgn(R.K.mpct)}>${P(R.K.mpct)}</td><td class="l">${R.alerts.length ? `<span class="b ${R.alerts.some((a) => a[0] === 'bad') ? 'bad' : 'warn'}">${R.alerts.length} point${R.alerts.length > 1 ? 's' : ''}</span>` : '<span class="b ok">RAS</span>'}</td><td class="mut">${c.derniere_synchro ? D(c.derniere_synchro) : 'jamais'}</td></tr>` : `<tr><td class="l" colspan="10">${esc(c.ref_code)} · ${esc(c.nom)} — erreur de chargement</td></tr>`).join('') || '<tr><td colspan="10" class="empty">Aucune affaire. Cliquez sur « Nouvelle affaire ».</td></tr>'}</tbody></table></div></div>
+      <tbody>${rows.map(([c, R]) => R ? `<tr class="click" data-go="#/c/${c.id}/synthese"><td class="l"><b>${esc(c.ref_code)}</b> · ${esc(c.nom)}${c.actif === false ? ' <span class="b mut">Archivée</span>' : ''}${badgeInc(cache[c.id])}</td><td class="l">${esc(c.client || '—')}</td><td>${E0(R.K.marche)}</td><td>${P(R.K.avFact)}</td><td>${E0(R.K.depenses)}</td><td>${E0(R.K.pr)}</td>${incomplet(cache[c.id]) ? `<td class="mut" title="${INC_TIP}">${E0(R.K.marge)}</td><td class="mut" title="${INC_TIP}">${P(R.K.mpct)}</td>` : `<td${sgn(R.K.marge)}><b>${E0(R.K.marge)}</b></td><td${sgn(R.K.mpct)}>${P(R.K.mpct)}</td>`}<td class="l">${R.alerts.length ? `<span class="b ${R.alerts.some((a) => a[0] === 'bad') ? 'bad' : 'warn'}">${R.alerts.length} point${R.alerts.length > 1 ? 's' : ''}</span>` : '<span class="b ok">RAS</span>'}</td><td class="mut">${c.derniere_synchro ? D(c.derniere_synchro) : 'jamais'}</td></tr>` : `<tr><td class="l" colspan="10">${esc(c.ref_code)} · ${esc(c.nom)} — erreur de chargement</td></tr>`).join('') || '<tr><td colspan="10" class="empty">Aucune affaire. Cliquez sur « Nouvelle affaire ».</td></tr>'}</tbody></table></div></div>
   </div>`;
   $$('tr[data-go]', view).forEach((tr) => tr.addEventListener('click', () => { location.hash = tr.dataset.go; }));
   $('#addch2').addEventListener('click', () => drawerChantier(null));
@@ -455,7 +458,7 @@ function renderChantier(anim) {
   const old = X.ext && (Date.now() - Date.parse(X.ext)) > 36 * 3600e3;
   const nb = {synthese: R.alerts.length, commandes: R.cmds.filter((x) => x.famille === 'À classer').length};
   view.innerHTML = `<div class="top"><div class="crumb"><a href="#/">Affaires</a> / ${esc(c.ref_code)}</div>
-    <div class="th"><h1>${esc(c.nom)}<div class="meta">Affaire ${esc(c.ref_code)} · ${esc(c.client || 'client ?')}${c.adresse ? ' · ' + esc(c.adresse) : ''}${c.societe ? ' · ' + esc(c.societe) : ''}</div></h1>
+    <div class="th"><h1>${esc(c.nom)}<div class="meta">Affaire ${esc(c.ref_code)} · ${esc(c.client || 'client ?')}${c.adresse ? ' · ' + esc(c.adresse) : ''}${c.societe ? ' · ' + esc(c.societe) : ''}${badgeInc(X)}</div></h1>
       <span class="sync" title="Dernière lecture des données Graneet"><i class="${old ? 'old' : ''}"></i>Graneet : ${X.ext ? new Date(X.ext).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'}) : 'jamais'}</span>
       <button class="btn sec" type="button" id="edch">Paramètres</button></div>
     <nav class="tabs" aria-label="Rubriques">${TABS.map(([k, l]) => `<a href="#/c/${c.id}/${k}" class="${k === cur.tab ? 'on' : ''}"${k === cur.tab ? ' aria-current="page"' : ''}>${l}${nb[k] ? ` <span class="ct${k === 'synthese' ? ' red' : ''}">${nb[k]}</span>` : ''}</a>`).join('')}</nav></div>
