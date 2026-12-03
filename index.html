@@ -405,7 +405,7 @@ async function ensure(id) { if (!cache[id]) cache[id] = await loadChantier(id); 
 async function route() {
   closeDrawer(true);
   const h = location.hash.replace(/^#\/?/, '').split('/');
-  try { if (!LIST.length) LIST = await q(db.from('chantiers').select('*').order('ref_code')); } catch (e) { view.innerHTML = `<div class="loading">Connexion à la base impossible : ${esc(e.message)}</div>`; return; }
+  try { if (!LIST.length && HOME && HOME.list) { LIST = HOME.list; listVieille = true; } else if (!LIST.length) LIST = await q(db.from('chantiers').select('*').order('ref_code')); } catch (e) { view.innerHTML = `<div class="loading">Connexion à la base impossible : ${esc(e.message)}</div>`; return; }
   if (h[0] === 'c' && h[1]) {
     const tab = TABS.some((t) => t[0] === h[2]) ? h[2] : 'synthese';
     if (!cache[h[1]]) view.innerHTML = '<div class="loading">Chargement de l\'affaire…</div>';
@@ -416,7 +416,7 @@ async function route() {
   renderNav();
 }
 function renderNav() {
-  const item = (c) => { const X = cache[c.id]; const R = X ? calc(X) : null; return `<a href="#/c/${c.id}/${cur.id === c.id ? cur.tab : 'synthese'}" class="${cur.id === c.id ? 'on' : ''}"><span class="rf">${esc(c.ref_code)}</span><span class="nm">${esc(c.nom)}</span>${R ? `<span class="mg${R.K.marge < 0 ? ' neg' : ''}">${P(R.K.mpct)}</span>` : ''}</a>`; };
+  const item = (c) => { const X = cache[c.id]; const K = X ? calc(X).K : (HOME && HOME.rows && (HOME.rows.find((r) => r.id === c.id) || {}).K); return `<a href="#/c/${c.id}/${cur.id === c.id ? cur.tab : 'synthese'}" class="${cur.id === c.id ? 'on' : ''}"><span class="rf">${esc(c.ref_code)}</span><span class="nm">${esc(c.nom)}</span>${K ? `<span class="mg${K.marge < 0 ? ' neg' : ''}">${P(K.mpct)}</span>` : ''}</a>`; };
   $('#navtop').innerHTML = `<a href="#/" class="${cur.id || cur.page ? '' : 'on'}"><span class="nm">Toutes les affaires</span></a><a href="#/heures" class="${cur.page === 'heures' ? 'on' : ''}"><span class="nm">Feuille d'heures</span></a>`;
   $('#nav').innerHTML = LIST.filter((c) => c.actif !== false).map(item).join('') || '<div style="padding:8px 10px;font-size:12.5px">Aucune affaire</div>';
   $('#mobsel').innerHTML = `<option value="#/">Toutes les affaires</option><option value="#/heures"${cur.page === 'heures' ? ' selected' : ''}>Feuille d'heures</option>` + LIST.map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
@@ -429,14 +429,30 @@ $('#addch').addEventListener('click', () => drawerChantier(null));
 const incomplet = (X) => !(X.devis || []).length || !(X.pointages || []).length;
 const INC_TIP = 'Pas de devis ou pas de pointages saisis : la marge ne compte que les achats Graneet, elle est donc surestimée.';
 const badgeInc = (X) => incomplet(X) ? ` <span class="b warn" title="${INC_TIP}">Données incomplètes</span>` : '';
+/* résumé de l'accueil gardé dans le navigateur : affichage immédiat, puis actualisation en fond */
+const HK = 'suivi_accueil_v1';
+let HOME = null, listVieille = false, homeTok = 0;
+try { HOME = JSON.parse(localStorage.getItem(HK)); } catch (e) {}
+function resume(c) { const X = cache[c.id]; if (!X) return {id: c.id, err: 1}; const R = calc(X); return {id: c.id, K: R.K, nA: R.alerts.length, bad: R.alerts.some((a) => a[0] === 'bad'), inc: incomplet(X)}; }
 async function renderHome() {
-  view.innerHTML = '<div class="loading">Chargement des affaires…</div>';
-  const rows = [];
-  for (let i = 0; i < LIST.length; i += 10) rows.push(...await Promise.all(LIST.slice(i, i + 10).map(c => ensure(c.id).then(() => [c, calc(cache[c.id])], () => [c, null]))));
+  const tok = ++homeTok, complet = () => !listVieille && LIST.every((c) => cache[c.id]);
+  if (!complet() && HOME && HOME.rows) { dessinerHome(HOME.rows, true); renderNav(); }
+  else if (!complet()) view.innerHTML = '<div class="loading">Chargement des affaires…</div>';
+  if (listVieille) { try { LIST = await q(db.from('chantiers').select('*').order('ref_code')); listVieille = false; } catch (e) {} }
+  for (let i = 0; i < LIST.length; i += 10) await Promise.all(LIST.slice(i, i + 10).map((c) => ensure(c.id).catch(() => null)));
+  const rows = LIST.map(resume);
+  try { HOME = {list: LIST, rows, le: Date.now()}; localStorage.setItem(HK, JSON.stringify(HOME)); } catch (e) {}
+  if (tok !== homeTok || cur.id || cur.page) return;
+  dessinerHome(rows, false);
+}
+function dessinerHome(res, vieux) {
+  const byId = new Map(res.map((r) => [String(r.id), r]));
+  const rows = LIST.map((c) => { const r = byId.get(String(c.id)); return [c, r && !r.err ? r : null]; });
   const act = rows.filter(([c, R]) => R && c.actif !== false);
   const s = (k) => act.reduce((a, [, R]) => a + R.K[k], 0);
-  const tm = s('marche'), tmg = s('marge'), nInc = act.filter(([c]) => incomplet(cache[c.id])).length;
-  view.innerHTML = `<div class="top"><div class="crumb">Groupe TIB · TIB Interior</div><div class="th"><h1>Toutes les affaires<div class="meta">${act.length} affaire${act.length > 1 ? 's' : ''} suivie${act.length > 1 ? 's' : ''} · données Graneet mises à jour chaque matin à 7 h 45</div></h1><button class="btn" type="button" id="addch2">+ Nouvelle affaire</button></div><div style="height:16px"></div></div>
+  const tm = s('marche'), tmg = s('marge'), nInc = act.filter(([, R]) => R.inc).length;
+  const bInc = (R) => R.inc ? ` <span class="b warn" title="${INC_TIP}">Données incomplètes</span>` : '';
+  view.innerHTML = `<div class="top"><div class="crumb">Groupe TIB · TIB Interior</div><div class="th"><h1>Toutes les affaires<div class="meta">${act.length} affaire${act.length > 1 ? 's' : ''} suivie${act.length > 1 ? 's' : ''} · données Graneet mises à jour chaque matin à 7 h 45${vieux ? ' · <span class="mut">actualisation…</span>' : ''}</div></h1><button class="btn" type="button" id="addch2">+ Nouvelle affaire</button></div><div style="height:16px"></div></div>
   <div class="content fadein">
     <div class="kpis">
       ${kpi('Marché total HT', E0(tm), 'Somme des marchés Graneet')}
@@ -446,7 +462,7 @@ async function renderHome() {
     </div>
     <div class="card"><div class="hd"><h2>Affaires</h2><span class="sub">Cliquez sur une ligne pour ouvrir l'affaire</span></div>
       <div class="tw"><table><thead><tr><th class="l">Affaire</th><th class="l">Client</th><th>Marché HT</th><th>Facturé</th><th>Dépenses à date</th><th>Prix de revient prév.</th><th>Marge prév.</th><th>Marge %</th><th class="l">Points d'attention</th><th>Synchro Graneet</th></tr></thead>
-      <tbody>${rows.map(([c, R]) => R ? `<tr class="click" data-go="#/c/${c.id}/synthese"><td class="l"><b>${esc(c.ref_code)}</b> · ${esc(c.nom)}${c.actif === false ? ' <span class="b mut">Archivée</span>' : ''}${badgeInc(cache[c.id])}</td><td class="l">${esc(c.client || '—')}</td><td>${E0(R.K.marche)}</td><td>${P(R.K.avFact)}</td><td>${E0(R.K.depenses)}</td><td>${E0(R.K.pr)}</td>${incomplet(cache[c.id]) ? `<td class="mut" title="${INC_TIP}">${E0(R.K.marge)}</td><td class="mut" title="${INC_TIP}">${P(R.K.mpct)}</td>` : `<td${sgn(R.K.marge)}><b>${E0(R.K.marge)}</b></td><td${sgn(R.K.mpct)}>${P(R.K.mpct)}</td>`}<td class="l">${R.alerts.length ? `<span class="b ${R.alerts.some((a) => a[0] === 'bad') ? 'bad' : 'warn'}">${R.alerts.length} point${R.alerts.length > 1 ? 's' : ''}</span>` : '<span class="b ok">RAS</span>'}</td><td class="mut">${c.derniere_synchro ? D(c.derniere_synchro) : 'jamais'}</td></tr>` : `<tr><td class="l" colspan="10">${esc(c.ref_code)} · ${esc(c.nom)} — erreur de chargement</td></tr>`).join('') || '<tr><td colspan="10" class="empty">Aucune affaire. Cliquez sur « Nouvelle affaire ».</td></tr>'}</tbody></table></div></div>
+      <tbody>${rows.map(([c, R]) => R ? `<tr class="click" data-go="#/c/${c.id}/synthese"><td class="l"><b>${esc(c.ref_code)}</b> · ${esc(c.nom)}${c.actif === false ? ' <span class="b mut">Archivée</span>' : ''}${bInc(R)}</td><td class="l">${esc(c.client || '—')}</td><td>${E0(R.K.marche)}</td><td>${P(R.K.avFact)}</td><td>${E0(R.K.depenses)}</td><td>${E0(R.K.pr)}</td>${R.inc ? `<td class="mut" title="${INC_TIP}">${E0(R.K.marge)}</td><td class="mut" title="${INC_TIP}">${P(R.K.mpct)}</td>` : `<td${sgn(R.K.marge)}><b>${E0(R.K.marge)}</b></td><td${sgn(R.K.mpct)}>${P(R.K.mpct)}</td>`}<td class="l">${R.nA ? `<span class="b ${R.bad ? 'bad' : 'warn'}">${R.nA} point${R.nA > 1 ? 's' : ''}</span>` : '<span class="b ok">RAS</span>'}</td><td class="mut">${c.derniere_synchro ? D(c.derniere_synchro) : 'jamais'}</td></tr>` : `<tr><td class="l" colspan="10">${esc(c.ref_code)} · ${esc(c.nom)} — erreur de chargement</td></tr>`).join('') || '<tr><td colspan="10" class="empty">Aucune affaire. Cliquez sur « Nouvelle affaire ».</td></tr>'}</tbody></table></div></div>
   </div>`;
   $$('tr[data-go]', view).forEach((tr) => tr.addEventListener('click', () => { location.hash = tr.dataset.go; }));
   $('#addch2').addEventListener('click', () => drawerChantier(null));
