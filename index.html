@@ -411,14 +411,15 @@ async function route() {
     if (!cache[h[1]]) view.innerHTML = '<div class="loading">Chargement de l\'affaire…</div>';
     try { await ensure(h[1]); } catch (e) { view.innerHTML = `<div class="loading">Affaire introuvable : ${esc(e.message)}</div>`; return; }
     cur = {id: h[1], tab}; renderChantier(true);
-  } else { cur = {id: null}; await renderHome(); }
+  } else if (h[0] === 'heures') { cur = {id: null, page: 'heures'}; renderHeures(); }
+  else { cur = {id: null}; await renderHome(); }
   renderNav();
 }
 function renderNav() {
   const item = (c) => { const X = cache[c.id]; const R = X ? calc(X) : null; return `<a href="#/c/${c.id}/${cur.id === c.id ? cur.tab : 'synthese'}" class="${cur.id === c.id ? 'on' : ''}"><span class="rf">${esc(c.ref_code)}</span><span class="nm">${esc(c.nom)}</span>${R ? `<span class="mg${R.K.marge < 0 ? ' neg' : ''}">${P(R.K.mpct)}</span>` : ''}</a>`; };
-  $('#navtop').innerHTML = `<a href="#/" class="${cur.id ? '' : 'on'}"><span class="nm">Toutes les affaires</span></a>`;
+  $('#navtop').innerHTML = `<a href="#/" class="${cur.id || cur.page ? '' : 'on'}"><span class="nm">Toutes les affaires</span></a><a href="#/heures" class="${cur.page === 'heures' ? 'on' : ''}"><span class="nm">Feuille d'heures</span></a>`;
   $('#nav').innerHTML = LIST.filter((c) => c.actif !== false).map(item).join('') || '<div style="padding:8px 10px;font-size:12.5px">Aucune affaire</div>';
-  $('#mobsel').innerHTML = `<option value="#/">Toutes les affaires</option>` + LIST.map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
+  $('#mobsel').innerHTML = `<option value="#/">Toutes les affaires</option><option value="#/heures"${cur.page === 'heures' ? ' selected' : ''}>Feuille d'heures</option>` + LIST.map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
 }
 $('#mobsel').addEventListener('change', (e) => { location.hash = e.target.value; });
 addEventListener('hashchange', route);
@@ -769,6 +770,99 @@ function tTreso(pane, X, R) {
   lineChart($('#ftreso'), [{name: 'Encaissements', color: 'var(--ok)', pts: t.map((p) => [p.d, p.ci]), step: true}, {name: 'Fournisseurs payés', color: 'var(--c2)', pts: t.map((p) => [p.d, p.co]), step: true}, {name: "Fournisseurs + main-d'œuvre", color: 'var(--bad)', pts: t.map((p) => [p.d, p.co + p.cm]), step: true}, {name: 'Solde', color: 'var(--ink)', pts: t.map((p) => [p.d, p.solde]), step: true, w: 3}], {zero: true, h: 320, legend: true, fmt: E0});
 }
 
+/* ============ feuille d'heures : import d'un fichier ============ */
+const nrm = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const HCOLS = ['N° affaire', 'Affaire', 'Personne', 'Société', 'Poste', 'Date', 'Année', 'Semaine', 'Heures'];
+const HMAP = {naffaire: 'ref', noaffaire: 'ref', numaffaire: 'ref', numeroaffaire: 'ref', refaffaire: 'ref', ref: 'ref', code: 'ref', affaire: 'nom', nomaffaire: 'nom', chantier: 'nom', personne: 'personne', nom: 'personne', salarie: 'personne', collaborateur: 'personne', societe: 'societe', poste: 'poste', annee: 'annee', semaine: 'semaine', sem: 'semaine', date: 'date', jour: 'date', heures: 'heures', nbheures: 'heures', nombredheures: 'heures', temps: 'heures'};
+const POSTE_ALIAS = Object.assign({etude: 'BE', etudebe: 'BE', suiviaffaire: 'RAF', suiviaffaireraf: 'RAF', chargeaffaire: 'RAF', suivichantier: 'SUIV CHANT', installation: 'INST', montage: 'INST', pose: 'INST', installationmontage: 'INST'}, Object.fromEntries(POSTES_DEF.map((p) => [nrm(p[0]), p[0]])));
+let XLSXp; const loadXLSX = () => XLSXp || (XLSXp = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'; s.onload = () => ok(window.XLSX); s.onerror = () => { XLSXp = null; ko(new Error('Lecture Excel indisponible : enregistrez le fichier en CSV.')); }; document.head.appendChild(s); }));
+function parseCSV(t) {
+  t = t.replace(/^\uFEFF/, ''); const l0 = t.split(/\r?\n/)[0]; const d = [';', '\t', ','].sort((a, b) => l0.split(b).length - l0.split(a).length)[0];
+  const rows = []; let row = [], f = '', qd = false;
+  for (let i = 0; i < t.length; i++) { const c = t[i];
+    if (qd) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else qd = false; } else f += c; }
+    else if (c === '"') qd = true; else if (c === d) { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; } else f += c; }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter((r) => r.some((x) => String(x).trim()));
+}
+async function lireFichier(file) {
+  const buf = await file.arrayBuffer();
+  if (/\.xls[xm]?$/i.test(file.name)) { const X = await loadXLSX(); const wb = X.read(buf, {cellDates: true}); return X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, raw: true, defval: ''}); }
+  let t; try { t = new TextDecoder('utf-8', {fatal: true}).decode(buf); } catch (e) { t = new TextDecoder('windows-1252').decode(buf); }
+  return parseCSV(t);
+}
+function versDate(v) {
+  if (v instanceof Date) return isNaN(v) ? null : new Date(v.getTime() + 12 * 36e5);
+  if (typeof v === 'number' && v > 20000) return new Date(Math.round((v - 25569) * 864e5) + 12 * 36e5);
+  const s = String(v ?? '').trim(); let m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);
+  if (m) return new Date(+m[3] < 100 ? 2000 + +m[3] : +m[3], m[2] - 1, +m[1], 12);
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], m[2] - 1, +m[3], 12) : null;
+}
+const nbH = (v) => { if (typeof v === 'number') return v; const s = String(v ?? '').trim().toLowerCase().replace(',', '.'); const m = s.match(/^(\d+)\s*h\s*(\d+)?$/); return m ? +m[1] + (+m[2] || 0) / 60 : s === '' ? NaN : +s; };
+function verifLigne(o) {
+  const ref = String(o.ref ?? '').trim(), nom = String(o.nom ?? '').trim(), rc = ref || (/^\d{4,6}$/.test(nom) ? nom : '');
+  let cands = rc ? LIST.filter((c) => String(c.ref_code) === rc) : nom ? LIST.filter((c) => nrm(c.nom) === nrm(nom)) : [];
+  if (cands.length > 1 && nom && nom !== rc) { const f = cands.filter((c) => nrm(c.nom) === nrm(nom)); if (f.length === 1) cands = f; }
+  o.aff = rc || nom; o.cands = cands; o.chantier = o.chantier || (cands.length === 1 ? cands[0].id : '');
+  o.personne = String(o.personne ?? '').trim().toUpperCase(); o.societe = String(o.societe ?? '').trim() || null;
+  o.poste = POSTE_ALIAS[nrm(o.poste)] || String(o.poste ?? '').trim().toUpperCase();
+  let y = parseInt(o.annee), w = parseInt(o.semaine); const d = versDate(o.date); if ((!y || !w) && d) [y, w] = isoWeek(d); if (w && !y) y = isoWeek(new Date())[0];
+  o.annee = y || null; o.semaine = w || null; o.heures = nbH(o.heures);
+  o.err = !cands.length ? 'Affaire inconnue' : !o.chantier ? 'Affaire à préciser' : !o.personne ? 'Personne manquante' : !POSTES_DEF.some((p) => p[0] === o.poste) ? 'Poste inconnu' : !(w >= 1 && w <= 53) ? 'Date ou semaine manquante' : !(o.heures > 0 && o.heures <= 200) ? 'Heures invalides' : '';
+  return o;
+}
+const clePt = (r) => [r.chantier_id || r.chantier, r.personne, r.poste, r.annee, r.semaine, (+r.heures).toFixed(2)].join('|');
+async function marquerDoublons(L) {
+  const ids = [...new Set(L.filter((o) => !o.err).map((o) => o.chantier))]; if (!ids.length) return;
+  const ex = new Set((await q(db.from('pointages').select('chantier_id,personne,poste,annee,semaine,heures').in('chantier_id', ids))).map(clePt));
+  for (const o of L) if (!o.err && ex.has(clePt(o))) o.err = 'Déjà présent';
+}
+function renderHeures() {
+  view.innerHTML = `<div class="top"><div class="crumb">Groupe TIB · TIB Interior</div><div class="th"><h1>Feuille d'heures<div class="meta">Importez des heures déjà faites (Excel ou CSV) : elles sont rattachées aux affaires par leur numéro et comptées dans la marge.</div></h1><button class="btn" type="button" id="hmod">Télécharger le modèle</button></div><div style="height:16px"></div></div>
+  <div class="content fadein">
+    <div class="card"><div class="hd"><h2>Importer un fichier</h2></div>
+      <div class="bd" style="display:flex;flex-direction:column;gap:10px"><input type="file" class="in" id="hfile" accept=".xlsx,.xls,.xlsm,.csv,.txt">
+      <p class="tfoot-note" style="margin:0">Colonnes : ${HCOLS.join(' · ')}. Une ligne par personne, affaire, poste et semaine (ou par jour avec une Date). Postes : ${POSTES_DEF.map((p) => `${p[0]} = ${p[1]}`).join(' · ')}. Les lignes déjà présentes ne sont pas réimportées.</p></div></div>
+    <div id="hprev"></div>
+  </div>`;
+  $('#hmod').addEventListener('click', () => {
+    const csv = '\uFEFF' + HCOLS.join(';') + '\n' + ['22023', 'VILLEJUIF IGR GARE SGP', 'DUPONT JEAN', 'TIB INTERIOR', 'INST', '02/12/2026', '', '', '7,5'].join(';') + '\n' + ['22023', '', 'DUPONT JEAN', 'TIB INTERIOR', 'RAF', '', '2026', '49', '4'].join(';') + '\n';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'})); a.download = 'modele-heures.csv'; a.click(); URL.revokeObjectURL(a.href);
+  });
+  let L = [];
+  const draw = () => {
+    const ok = L.filter((o) => !o.err), ko = L.length - ok.length;
+    $('#hprev').innerHTML = !L.length ? '' : `<div style="height:16px"></div><div class="card"><div class="hd"><h2>Aperçu</h2><span class="sub">${ok.length} ligne${ok.length > 1 ? 's' : ''} prête${ok.length > 1 ? 's' : ''} · ${H(ok.reduce((s, o) => s + o.heures, 0))}${ko ? ` · ${ko} ignorée${ko > 1 ? 's' : ''}` : ''}</span><button class="btn" type="button" id="hgo"${ok.length ? '' : ' disabled'}>Importer ${ok.length} ligne${ok.length > 1 ? 's' : ''}</button></div>
+      <div class="tw tall"><table><thead><tr><th>Ligne</th><th class="l">Affaire</th><th class="l">Personne</th><th class="l">Poste</th><th>Semaine</th><th>Heures</th><th class="l">État</th></tr></thead><tbody>
+      ${L.map((o, i) => `<tr><td class="mut">${o.n}</td><td class="l">${o.cands.length > 1 ? `<select class="in" data-hc="${i}"><option value="">${esc(o.aff)} : laquelle ?</option>${o.cands.map((c) => `<option value="${c.id}"${o.chantier === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('')}</select>` : o.cands.length ? `${esc(o.cands[0].ref_code)} · ${esc(o.cands[0].nom)}` : esc(o.aff || '—')}</td><td class="l">${esc(o.personne || '—')}</td><td class="l">${esc(o.poste || '—')}</td><td>${o.semaine ? `S${o.semaine} · ${o.annee}` : '—'}</td><td>${isNaN(o.heures) ? '—' : H(o.heures)}</td><td class="l">${o.err ? `<span class="b ${o.err === 'Déjà présent' ? 'mut' : 'bad'}">${o.err}</span>` : '<span class="b ok">OK</span>'}</td></tr>`).join('')}</tbody></table></div></div>`;
+    $$('[data-hc]').forEach((s) => s.addEventListener('change', async () => { const o = L[+s.dataset.hc]; o.chantier = s.value; verifLigne(o); try { await marquerDoublons([o]); } catch (e) {} draw(); }));
+    const go = $('#hgo'); if (go) go.addEventListener('click', async () => {
+      go.disabled = true; go.textContent = 'Import en cours…';
+      try {
+        const ids = [...new Set(ok.map((o) => o.chantier))];
+        const have = new Set((await q(db.from('saisies').select('chantier_id,cle').in('chantier_id', ids).like('cle', 'poste:%'))).map((r) => r.chantier_id + r.cle));
+        const ups = ids.flatMap((id) => POSTES_DEF.map(([code, nom, col, tv, tr], i) => ({chantier_id: id, cle: 'poste:' + code, valeur: {nom, ordre: i + 1, budget_colonne: col, taux_vente: tv, taux_revient: tr, provision_heures: 0, avancement: 0}, modifie_par: who()})).filter((r) => !have.has(id + r.cle)));
+        if (ups.length) await q(db.from('saisies').upsert(ups));
+        for (let i = 0; i < ok.length; i += 500) await q(db.from('pointages').insert(ok.slice(i, i + 500).map((o) => ({chantier_id: o.chantier, personne: o.personne, societe: o.societe, poste: o.poste, annee: o.annee, semaine: o.semaine, heures: o.heures, source: 'import site', modifie_par: who()}))));
+        for (const id of ids) { delete cache[id]; try { await ensure(id); await majMarge(id); } catch (e) { /* recalcul au prochain affichage */ } }
+        toast(`${ok.length} ligne${ok.length > 1 ? 's' : ''} importée${ok.length > 1 ? 's' : ''} sur ${ids.length} affaire${ids.length > 1 ? 's' : ''}`);
+        for (const o of ok) o.err = 'Déjà présent'; draw(); renderNav();
+      } catch (e) { toast(e.message, true); go.disabled = false; go.textContent = 'Réessayer'; }
+    });
+  };
+  $('#hfile').addEventListener('change', async (ev) => {
+    const file = ev.target.files[0]; if (!file) return; $('#hprev').innerHTML = '<div class="loading">Lecture du fichier…</div>';
+    try {
+      const rows = await lireFichier(file); const hi = rows.findIndex((r) => r.some((c) => HMAP[nrm(c)] === 'heures'));
+      if (hi < 0) throw new Error('Colonne « Heures » introuvable : partez du modèle.');
+      const hdr = rows[hi].map((c) => HMAP[nrm(c)] || null);
+      L = rows.slice(hi + 1).map((r, i) => { const o = {n: hi + i + 2}; hdr.forEach((k, j) => { if (k && (o[k] === undefined || o[k] === '')) o[k] = r[j]; }); return verifLigne(o); });
+      await marquerDoublons(L); draw();
+    } catch (e) { $('#hprev').innerHTML = ''; toast(e.message, true); }
+  });
+}
+
 /* ---------- Heures pointées ---------- */
 function tHeures(pane, X, R) {
   const HC = {BE: 'var(--c1)', RAF: 'var(--c2)', 'SUIV CHANT': 'var(--c3)', INST: 'var(--c4)'};
@@ -790,7 +884,7 @@ function tHeures(pane, X, R) {
   <div class="card"><div class="bar"><select class="in" id="hfp"><option value="">Toutes les personnes</option>${ppl.map((p) => `<option>${esc(p)}</option>`).join('')}</select><select class="in" id="hfc"><option value="">Tous les postes</option>${R.postes.map((p) => `<option value="${esc(p.code)}">${esc(p.nom)}</option>`).join('')}</select><span class="sp"></span><span class="leg" id="hcount"></span></div>
     <div class="tw tall"><table><thead><tr><th class="l">Personne</th><th class="l">Société</th><th class="l">Poste</th><th>Semaine</th><th>Heures</th><th class="l">Source</th><th></th></tr></thead><tbody id="hdet"></tbody></table></div></div>`;
   const det = () => { const fp = $('#hfp').value, fc = $('#hfc').value; const rs = X.pointages.filter((p) => (!fp || p.personne === fp) && (!fc || p.poste === fc)).sort((a, b) => (b.annee || 0) - (a.annee || 0) || (b.semaine || 0) - (a.semaine || 0));
-    $('#hdet').innerHTML = rs.map((r) => `<tr><td class="l">${esc(r.personne)}</td><td class="l mut">${esc(r.societe || '—')}</td><td class="l">${esc(pn[r.poste] || r.poste)}</td><td>${r.semaine ? `S${r.semaine} · ${r.annee}` : '—'}</td><td>${r.source === 'saisie' ? `<span class="man">${H(+r.heures)}</span>` : H(+r.heures)}</td><td class="l">${r.source === 'saisie' ? `<span class="b man">Saisie site${r.modifie_par ? ' · ' + esc(r.modifie_par) : ''}</span>` : '<span class="b mut">Import</span>'}</td><td>${r.source === 'saisie' ? `<button class="btn dang sm" type="button" data-hdel="${r.id}">Supprimer</button>` : ''}</td></tr>`).join('');
+    $('#hdet').innerHTML = rs.map((r) => `<tr><td class="l">${esc(r.personne)}</td><td class="l mut">${esc(r.societe || '—')}</td><td class="l">${esc(pn[r.poste] || r.poste)}</td><td>${r.semaine ? `S${r.semaine} · ${r.annee}` : '—'}</td><td>${r.source === 'saisie' ? `<span class="man">${H(+r.heures)}</span>` : H(+r.heures)}</td><td class="l">${r.source !== 'import' ? `<span class="b man">${r.source === 'import site' ? 'Import fichier' : 'Saisie site'}${r.modifie_par ? ' · ' + esc(r.modifie_par) : ''}</span>` : '<span class="b mut">Import</span>'}</td><td>${r.source !== 'import' ? `<button class="btn dang sm" type="button" data-hdel="${r.id}">Supprimer</button>` : ''}</td></tr>`).join('');
     $('#hcount').textContent = `${rs.length} pointages · ${H(rs.reduce((s, r) => s + +r.heures, 0))}`;
     $$('[data-hdel]', pane).forEach((b) => b.addEventListener('click', async () => { if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Confirmer'; return; } try { await q(db.from('pointages').delete().eq('id', b.dataset.hdel)); X.pointages = X.pointages.filter((p) => p.id != b.dataset.hdel); await apresSaisie(); } catch (e) { toast(e.message, true); } })); };
   $('#hfp').addEventListener('change', det); $('#hfc').addEventListener('change', det); det();
