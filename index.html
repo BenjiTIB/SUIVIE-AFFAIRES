@@ -36,6 +36,8 @@ aside{position:sticky;background:var(--side);color:var(--sideink);display:flex;f
 .navl{flex:1;overflow-y:auto;padding:0 8px}
 .navq{margin:0 16px 8px;padding:7px 10px;border-radius:5px;border:1px solid #3d3832;background:#2b2723;color:#fff;font:inherit;font-size:13px;flex:none}.navq::placeholder{color:#958c82}
 [data-s][hidden]{display:none!important}
+a.b{text-decoration:none;cursor:pointer}a.b:hover{filter:brightness(.92)}
+.docs a{display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--line,#e6e1da);color:inherit;text-decoration:none}.docs a:hover{background:rgba(0,0,0,.03)}.docs a span:first-child{flex:1;font-weight:600}.docs .sm{display:block;font-weight:400}
 .navl a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:5px;color:var(--sideink);text-decoration:none;margin-bottom:1px}
 .navl a:hover{background:var(--side2);color:#fff}
 .navl a.on{background:var(--acc);color:#fff}
@@ -436,13 +438,14 @@ $('#addch').addEventListener('click', () => drawerChantier(null));
 
 /* ============ page d'accueil : portefeuille ============ */
 const incomplet = (X) => !(X.devis || []).length || !(X.pointages || []).length;
-const INC_TIP = 'Pas de devis ou pas de pointages saisis : la marge ne compte que les achats Graneet, elle est donc surestimée.';
-const badgeInc = (X) => incomplet(X) ? ` <span class="b warn" title="${INC_TIP}">Données incomplètes</span>` : '';
+const INC_TIP = 'Devis ou heures non saisis : la marge ne compte que les achats Graneet, elle est donc surestimée.';
+const badgesManque = (md, mh, id) => (md ? ` <a class="b warn" href="#/c/${id}/devis" title="Aucune ligne de devis saisie : cliquer pour l'ajouter">Devis manquant</a>` : '') + (mh ? ` <a class="b warn" href="#/c/${id}/heures" title="Aucune heure pointée : cliquer pour les saisir ou importer la feuille d'heures">Heures manquantes</a>` : '');
+const badgeInc = (X) => badgesManque(!(X.devis || []).length, !(X.pointages || []).length, X.ch.id);
 /* résumé de l'accueil gardé dans le navigateur : affichage immédiat, puis actualisation en fond */
-const HK = 'suivi_accueil_v1';
+const HK = 'suivi_accueil_v2';
 let HOME = null, listVieille = false, homeTok = 0;
 try { HOME = JSON.parse(localStorage.getItem(HK)); } catch (e) {}
-function resume(c) { const X = cache[c.id]; if (!X) return {id: c.id, err: 1}; const R = calc(X); return {id: c.id, K: R.K, nA: R.alerts.length, bad: R.alerts.some((a) => a[0] === 'bad'), inc: incomplet(X)}; }
+function resume(c) { const X = cache[c.id]; if (!X) return {id: c.id, err: 1}; const R = calc(X); return {id: c.id, K: R.K, nA: R.alerts.length, bad: R.alerts.some((a) => a[0] === 'bad'), inc: incomplet(X), md: !(X.devis || []).length, mh: !(X.pointages || []).length}; }
 async function renderHome() {
   const tok = ++homeTok, complet = () => !listVieille && LIST.every((c) => cache[c.id]);
   if (!complet() && HOME && HOME.rows) { dessinerHome(HOME.rows, true); renderNav(); }
@@ -460,7 +463,7 @@ function dessinerHome(res, vieux) {
   const act = rows.filter(([c, R]) => R && c.actif !== false);
   const s = (k) => act.reduce((a, [, R]) => a + R.K[k], 0);
   const tm = s('marche'), tmg = s('marge'), nInc = act.filter(([, R]) => R.inc).length;
-  const bInc = (R) => R.inc ? ` <span class="b warn" title="${INC_TIP}">Données incomplètes</span>` : '';
+  const bInc = (R, c) => badgesManque(R.md, R.mh, c.id);
   view.innerHTML = `<div class="top"><div class="crumb">Groupe TIB · TIB Interior</div><div class="th"><h1>Toutes les affaires<div class="meta">${act.length} affaire${act.length > 1 ? 's' : ''} suivie${act.length > 1 ? 's' : ''} · données Graneet mises à jour chaque matin à 7 h 45${vieux ? ' · <span class="mut">actualisation…</span>' : ''}</div></h1><button class="btn" type="button" id="addch2">+ Nouvelle affaire</button></div><div style="height:16px"></div></div>
   <div class="content fadein">
     <div class="kpis">
@@ -471,9 +474,9 @@ function dessinerHome(res, vieux) {
     </div>
     <div class="card"><div class="hd"><h2>Affaires</h2><span class="sub">Cliquez sur une ligne pour ouvrir l'affaire</span></div>
       <div class="tw"><table><thead><tr><th class="l">Affaire</th><th class="l">Client</th><th>Marché HT</th><th>Facturé</th><th>Dépenses à date</th><th>Prix de revient prév.</th><th>Marge prév.</th><th>Marge %</th><th class="l">Points d'attention</th><th>Synchro Graneet</th></tr></thead>
-      <tbody>${rows.map(([c, R]) => R ? `<tr class="click" data-go="#/c/${c.id}/synthese" data-s="${cleS(c)}"><td class="l"><b>${esc(c.ref_code)}</b> · ${esc(c.nom)}${c.actif === false ? ' <span class="b mut">Archivée</span>' : ''}${bInc(R)}</td><td class="l">${esc(c.client || '—')}</td><td>${E0(R.K.marche)}</td><td>${P(R.K.avFact)}</td><td>${E0(R.K.depenses)}</td><td>${E0(R.K.pr)}</td>${R.inc ? `<td class="mut" title="${INC_TIP}">${E0(R.K.marge)}</td><td class="mut" title="${INC_TIP}">${P(R.K.mpct)}</td>` : `<td${sgn(R.K.marge)}><b>${E0(R.K.marge)}</b></td><td${sgn(R.K.mpct)}>${P(R.K.mpct)}</td>`}<td class="l">${R.nA ? `<span class="b ${R.bad ? 'bad' : 'warn'}">${R.nA} point${R.nA > 1 ? 's' : ''}</span>` : '<span class="b ok">RAS</span>'}</td><td class="mut">${c.derniere_synchro ? D(c.derniere_synchro) : 'jamais'}</td></tr>` : `<tr><td class="l" colspan="10">${esc(c.ref_code)} · ${esc(c.nom)} — erreur de chargement</td></tr>`).join('') || '<tr><td colspan="10" class="empty">Aucune affaire. Cliquez sur « Nouvelle affaire ».</td></tr>'}</tbody></table></div></div>
+      <tbody>${rows.map(([c, R]) => R ? `<tr class="click" data-go="#/c/${c.id}/synthese" data-s="${cleS(c)}"><td class="l"><b>${esc(c.ref_code)}</b> · ${esc(c.nom)}${c.actif === false ? ' <span class="b mut">Archivée</span>' : ''}${bInc(R, c)}</td><td class="l">${esc(c.client || '—')}</td><td>${E0(R.K.marche)}</td><td>${P(R.K.avFact)}</td><td>${E0(R.K.depenses)}</td><td>${E0(R.K.pr)}</td>${R.inc ? `<td class="mut" title="${INC_TIP}">${E0(R.K.marge)}</td><td class="mut" title="${INC_TIP}">${P(R.K.mpct)}</td>` : `<td${sgn(R.K.marge)}><b>${E0(R.K.marge)}</b></td><td${sgn(R.K.mpct)}>${P(R.K.mpct)}</td>`}<td class="l">${R.nA ? `<span class="b ${R.bad ? 'bad' : 'warn'}">${R.nA} point${R.nA > 1 ? 's' : ''}</span>` : '<span class="b ok">RAS</span>'}</td><td class="mut">${c.derniere_synchro ? D(c.derniere_synchro) : 'jamais'}</td></tr>` : `<tr><td class="l" colspan="10">${esc(c.ref_code)} · ${esc(c.nom)} — erreur de chargement</td></tr>`).join('') || '<tr><td colspan="10" class="empty">Aucune affaire. Cliquez sur « Nouvelle affaire ».</td></tr>'}</tbody></table></div></div>
   </div>`;
-  $$('tr[data-go]', view).forEach((tr) => tr.addEventListener('click', () => { location.hash = tr.dataset.go; }));
+  $$('tr[data-go]', view).forEach((tr) => tr.addEventListener('click', (e) => { if (!e.target.closest('a')) location.hash = tr.dataset.go; }));
   filtrer();
   $('#addch2').addEventListener('click', () => drawerChantier(null));
 }
@@ -555,7 +558,19 @@ function tSynthese(pane, X, R) {
   const K = R.K, ref = X.S.reference;
   const dec = [["Main-d'œuvre pointée", K.moDate, 'Heures pointées × taux de revient', 1], ['Achats facturés', K.achFa, 'Factures fournisseurs reçues (Graneet)', 1], ['Commandes non encore facturées', K.achFar, 'Montant commandé – facturé, par commande', 0], ['Reste à engager', K.achRae, 'Achats encore à commander (saisie)', 0], ["Main-d'œuvre restante", K.moReste, 'Planning reste à faire + provision, × taux de revient', 0]];
   const ev = ref ? [['Total commandes et avenants', 'Marché client', ref.marche, K.marche], ['Total dépenses', 'Dépenses à ce jour', ref.depenses, K.depenses], ['Reste à faire', 'Reste à dépenser', ref.reste_a_depenser, K.reste], ['Marge prévisionnelle', 'en %', ref.marge_pct, K.mpct, 1, 1], ['Marge prévisionnelle', 'en €', ref.marge, K.marge, 1], ['Reste à facturer', '', ref.reste_facturer, K.resteFact]] : [];
+  /* documents de l'affaire : un lien par type, avec ce qui manque */
+  const G = X.G, cdes = G.commandes || [], sits = G.situations || [], fsc = (G.factures || {}).sans_commande || [], hTot = X.pointages.reduce((a, p) => a + (+p.heures || 0), 0);
+  const doc = (tab, titre, detail, etat) => `<a href="#/c/${cur.id}/${tab}"><span>${titre}<span class="sm">${detail}</span></span>${etat}<span aria-hidden="true">›</span></a>`;
+  const ok = (t) => `<span class="b ok">${t}</span>`, manque = (t) => `<span class="b warn">${t}</span>`;
+  const docs = [
+    doc('devis', 'Devis', X.devis.length ? `${X.devis.length} ligne${X.devis.length > 1 ? 's' : ''} · ${E0(X.devis.reduce((a, l) => a + (+l.total || 0), 0))}` : 'Aucune ligne de devis saisie', X.devis.length ? ok('Saisi') : manque('Devis manquant')),
+    doc('heures', 'Heures pointées', X.pointages.length ? `${X.pointages.length} pointage${X.pointages.length > 1 ? 's' : ''} · ${H(hTot)}` : 'Aucune heure saisie ou importée', X.pointages.length ? ok('Saisies') : manque('Heures manquantes')),
+    doc('commandes', 'Commandes fournisseurs', cdes.length ? `${cdes.length} commande${cdes.length > 1 ? 's' : ''} · ${E0(cdes.reduce((a, o) => a + (+o.m || 0), 0))}` : 'Aucune commande dans Graneet', cdes.length ? ok('Graneet') : '<span class="b mut">Aucune</span>'),
+    doc('achats', 'Factures fournisseurs sans commande', fsc.length ? `${fsc.length} facture${fsc.length > 1 ? 's' : ''}` : 'Aucune', '<span class="b mut">Graneet</span>'),
+    doc('facturation', 'Situations client', sits.length ? `${sits.length} situation${sits.length > 1 ? 's' : ''} · ${E0(sits.reduce((a, s) => a + (+s.montant_ht || 0), 0))}` : 'Aucune situation dans Graneet', sits.length ? ok('Graneet') : '<span class="b mut">Aucune</span>')
+  ].join('');
   pane.innerHTML = `
+  <div class="card docs" style="margin-bottom:16px"><div class="hd"><h2>Documents de l'affaire</h2><span class="sub">Cliquez pour voir le détail</span></div>${docs}</div>
   <div class="kpis">
     ${kpi('Marché client HT', E0(K.marche), 'Commande + avenants (Graneet)')}
     ${kpi('Facturé HT', E0(K.facture), `${P(K.avFact)} · reste à facturer ${E0(K.resteFact)}`)}
