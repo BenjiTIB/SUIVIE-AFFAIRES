@@ -34,6 +34,8 @@ aside{position:sticky;background:var(--side);color:var(--sideink);display:flex;f
 .logo small{display:block;font-weight:400;font-size:11.5px;color:var(--sideink)}
 .navh{padding:16px 18px 6px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#958c82}
 .navl{flex:1;overflow-y:auto;padding:0 8px}
+.navq{margin:0 16px 8px;padding:7px 10px;border-radius:5px;border:1px solid #3d3832;background:#2b2723;color:#fff;font:inherit;font-size:13px;flex:none}.navq::placeholder{color:#958c82}
+[data-s][hidden]{display:none!important}
 .navl a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:5px;color:var(--sideink);text-decoration:none;margin-bottom:1px}
 .navl a:hover{background:var(--side2);color:#fff}
 .navl a.on{background:var(--acc);color:#fff}
@@ -219,6 +221,7 @@ body.sc .top{padding-left:44px}
     <div class="navh">Tableau de bord</div>
     <div class="navl" id="navtop" style="flex:none"></div>
     <div class="navh">Affaires</div>
+    <input id="chq" class="navq" type="search" placeholder="Rechercher n° ou nom…" autocomplete="off" aria-label="Rechercher une affaire">
     <div class="navl" id="nav" style="flex:1"></div>
     <div class="sidefoot">
       <button class="btn ghost" id="addch" type="button">+ Nouvelle affaire</button>
@@ -416,11 +419,17 @@ async function route() {
   renderNav();
 }
 function renderNav() {
-  const item = (c) => { const X = cache[c.id]; const K = X ? calc(X).K : (HOME && HOME.rows && (HOME.rows.find((r) => r.id === c.id) || {}).K); return `<a href="#/c/${c.id}/${cur.id === c.id ? cur.tab : 'synthese'}" class="${cur.id === c.id ? 'on' : ''}"><span class="rf">${esc(c.ref_code)}</span><span class="nm">${esc(c.nom)}</span>${K ? `<span class="mg${K.marge < 0 ? ' neg' : ''}">${P(K.mpct)}</span>` : ''}</a>`; };
+  const item = (c) => { const X = cache[c.id]; const K = X ? calc(X).K : (HOME && HOME.rows && (HOME.rows.find((r) => r.id === c.id) || {}).K); return `<a href="#/c/${c.id}/${cur.id === c.id ? cur.tab : 'synthese'}" class="${cur.id === c.id ? 'on' : ''}" data-s="${cleS(c)}"><span class="rf">${esc(c.ref_code)}</span><span class="nm">${esc(c.nom)}</span>${K ? `<span class="mg${K.marge < 0 ? ' neg' : ''}">${P(K.mpct)}</span>` : ''}</a>`; };
   $('#navtop').innerHTML = `<a href="#/" class="${cur.id || cur.page ? '' : 'on'}"><span class="nm">Toutes les affaires</span></a><a href="#/heures" class="${cur.page === 'heures' ? 'on' : ''}"><span class="nm">Feuille d'heures</span></a>`;
   $('#nav').innerHTML = LIST.filter((c) => c.actif !== false).map(item).join('') || '<div style="padding:8px 10px;font-size:12.5px">Aucune affaire</div>';
   $('#mobsel').innerHTML = `<option value="#/">Toutes les affaires</option><option value="#/heures"${cur.page === 'heures' ? ' selected' : ''}>Feuille d'heures</option>` + LIST.map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
+  filtrer();
 }
+/* recherche d'affaire (n°, nom, client) : filtre le menu et le tableau d'accueil ; Entrée ouvre la 1re */
+const cleS = (c) => esc(nrm(`${c.ref_code} ${c.nom} ${c.client || ''}`));
+function filtrer() { const t = String($('#chq').value).split(/\s+/).map(nrm).filter(Boolean); $$('[data-s]').forEach((e) => { e.hidden = !t.every((w) => e.dataset.s.includes(w)); }); }
+$('#chq').addEventListener('input', filtrer);
+$('#chq').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const a = $$('#nav a[data-s]').find((x) => !x.hidden); if (a) location.hash = a.getAttribute('href'); } else if (e.key === 'Escape') { e.target.value = ''; filtrer(); } });
 $('#mobsel').addEventListener('change', (e) => { location.hash = e.target.value; });
 addEventListener('hashchange', route);
 $('#addch').addEventListener('click', () => drawerChantier(null));
@@ -462,9 +471,10 @@ function dessinerHome(res, vieux) {
     </div>
     <div class="card"><div class="hd"><h2>Affaires</h2><span class="sub">Cliquez sur une ligne pour ouvrir l'affaire</span></div>
       <div class="tw"><table><thead><tr><th class="l">Affaire</th><th class="l">Client</th><th>Marché HT</th><th>Facturé</th><th>Dépenses à date</th><th>Prix de revient prév.</th><th>Marge prév.</th><th>Marge %</th><th class="l">Points d'attention</th><th>Synchro Graneet</th></tr></thead>
-      <tbody>${rows.map(([c, R]) => R ? `<tr class="click" data-go="#/c/${c.id}/synthese"><td class="l"><b>${esc(c.ref_code)}</b> · ${esc(c.nom)}${c.actif === false ? ' <span class="b mut">Archivée</span>' : ''}${bInc(R)}</td><td class="l">${esc(c.client || '—')}</td><td>${E0(R.K.marche)}</td><td>${P(R.K.avFact)}</td><td>${E0(R.K.depenses)}</td><td>${E0(R.K.pr)}</td>${R.inc ? `<td class="mut" title="${INC_TIP}">${E0(R.K.marge)}</td><td class="mut" title="${INC_TIP}">${P(R.K.mpct)}</td>` : `<td${sgn(R.K.marge)}><b>${E0(R.K.marge)}</b></td><td${sgn(R.K.mpct)}>${P(R.K.mpct)}</td>`}<td class="l">${R.nA ? `<span class="b ${R.bad ? 'bad' : 'warn'}">${R.nA} point${R.nA > 1 ? 's' : ''}</span>` : '<span class="b ok">RAS</span>'}</td><td class="mut">${c.derniere_synchro ? D(c.derniere_synchro) : 'jamais'}</td></tr>` : `<tr><td class="l" colspan="10">${esc(c.ref_code)} · ${esc(c.nom)} — erreur de chargement</td></tr>`).join('') || '<tr><td colspan="10" class="empty">Aucune affaire. Cliquez sur « Nouvelle affaire ».</td></tr>'}</tbody></table></div></div>
+      <tbody>${rows.map(([c, R]) => R ? `<tr class="click" data-go="#/c/${c.id}/synthese" data-s="${cleS(c)}"><td class="l"><b>${esc(c.ref_code)}</b> · ${esc(c.nom)}${c.actif === false ? ' <span class="b mut">Archivée</span>' : ''}${bInc(R)}</td><td class="l">${esc(c.client || '—')}</td><td>${E0(R.K.marche)}</td><td>${P(R.K.avFact)}</td><td>${E0(R.K.depenses)}</td><td>${E0(R.K.pr)}</td>${R.inc ? `<td class="mut" title="${INC_TIP}">${E0(R.K.marge)}</td><td class="mut" title="${INC_TIP}">${P(R.K.mpct)}</td>` : `<td${sgn(R.K.marge)}><b>${E0(R.K.marge)}</b></td><td${sgn(R.K.mpct)}>${P(R.K.mpct)}</td>`}<td class="l">${R.nA ? `<span class="b ${R.bad ? 'bad' : 'warn'}">${R.nA} point${R.nA > 1 ? 's' : ''}</span>` : '<span class="b ok">RAS</span>'}</td><td class="mut">${c.derniere_synchro ? D(c.derniere_synchro) : 'jamais'}</td></tr>` : `<tr><td class="l" colspan="10">${esc(c.ref_code)} · ${esc(c.nom)} — erreur de chargement</td></tr>`).join('') || '<tr><td colspan="10" class="empty">Aucune affaire. Cliquez sur « Nouvelle affaire ».</td></tr>'}</tbody></table></div></div>
   </div>`;
   $$('tr[data-go]', view).forEach((tr) => tr.addEventListener('click', () => { location.hash = tr.dataset.go; }));
+  filtrer();
   $('#addch2').addEventListener('click', () => drawerChantier(null));
 }
 function kpi(l, v, f, neg, hl, tip) { return `<div class="kpi${hl ? ' hl' : ''}"><span class="l">${l}</span><span class="v${neg ? ' n' : ''}">${v}</span><span class="f">${f || ''}</span></div>`; }
