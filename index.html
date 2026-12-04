@@ -201,6 +201,7 @@ select.in{padding-right:28px;max-width:260px}
 @media(max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:nth-child(2n){border-right:0}.kpi:nth-child(4n+3),.kpi:nth-child(4n+1){border-right:1px solid var(--line)}.kpi:nth-last-child(-n+4){border-bottom:1px solid var(--line)}.kpi:nth-last-child(-n+2){border-bottom:0}.g2,.g32{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:820px){.app{grid-template-columns:minmax(0,1fr)}aside{display:none}.mobnav{display:flex;gap:8px;align-items:center;background:var(--side);padding:10px 14px}.mobnav select{flex:1;height:36px;border-radius:4px;border:0;padding:0 8px}.top{padding:14px 16px 0}.content{padding:16px}.kpi .v{font-size:20px}.pr-row{grid-template-columns:110px minmax(0,1fr) 56px}.frow{grid-template-columns:1fr}}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media print{.app{display:block!important}aside,.mobnav,.tabs,.btn,.sync,.toast,.sbtog,.sbopen{display:none!important}body{background:#fff!important}.tw,.tw.tall{max-height:none!important;overflow:visible!important}.card,.kpis{break-inside:avoid}.content{padding:0!important}}
 
 .logo .lg{filter:drop-shadow(0 0 5px rgba(201,183,156,.55)) drop-shadow(0 0 14px rgba(201,183,156,.28))}
 .logo{position:relative;background:radial-gradient(circle at 38px 38px,rgba(201,183,156,.14),transparent 90px)}
@@ -418,21 +419,23 @@ async function route() {
     try { await ensure(h[1]); } catch (e) { view.innerHTML = `<div class="loading">Affaire introuvable : ${esc(e.message)}</div>`; return; }
     cur = {id: h[1], tab}; renderChantier(true);
   } else if (h[0] === 'heures') { cur = {id: null, page: 'heures'}; renderHeures(); }
+  else if (h[0] === 'pilotage') { cur = {id: null, page: 'pilotage'}; renderNav(); await renderPilotage(); }
+  else if (h[0] === 'recherche') { cur = {id: null, page: 'recherche'}; renderRecherche(decodeURIComponent(h.slice(1).join('/'))); }
   else { cur = {id: null}; await renderHome(); }
   renderNav();
 }
 function renderNav() {
   const item = (c) => { const X = cache[c.id]; const K = X ? calc(X).K : (HOME && HOME.rows && (HOME.rows.find((r) => r.id === c.id) || {}).K); return `<a href="#/c/${c.id}/${cur.id === c.id ? cur.tab : 'synthese'}" class="${cur.id === c.id ? 'on' : ''}" data-s="${cleS(c)}"><span class="rf">${esc(c.ref_code)}</span><span class="nm">${esc(c.nom)}</span>${K ? `<span class="mg${K.marge < 0 ? ' neg' : ''}">${P(K.mpct)}</span>` : ''}</a>`; };
-  $('#navtop').innerHTML = `<a href="#/" class="${cur.id || cur.page ? '' : 'on'}"><span class="nm">Toutes les affaires</span></a><a href="#/heures" class="${cur.page === 'heures' ? 'on' : ''}"><span class="nm">Feuille d'heures</span></a>`;
+  $('#navtop').innerHTML = `<a href="#/" class="${cur.id || cur.page ? '' : 'on'}"><span class="nm">Toutes les affaires</span></a><a href="#/pilotage" class="${cur.page === 'pilotage' ? 'on' : ''}"><span class="nm">Tableau de bord</span></a><a href="#/heures" class="${cur.page === 'heures' ? 'on' : ''}"><span class="nm">Feuille d'heures</span></a><a href="#/recherche" class="${cur.page === 'recherche' ? 'on' : ''}"><span class="nm">Recherche globale</span></a>`;
   $('#nav').innerHTML = LIST.filter((c) => c.actif !== false).map(item).join('') || '<div style="padding:8px 10px;font-size:12.5px">Aucune affaire</div>';
-  $('#mobsel').innerHTML = `<option value="#/">Toutes les affaires</option><option value="#/heures"${cur.page === 'heures' ? ' selected' : ''}>Feuille d'heures</option>` + LIST.map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
+  $('#mobsel').innerHTML = `<option value="#/">Toutes les affaires</option><option value="#/pilotage"${cur.page === 'pilotage' ? ' selected' : ''}>Tableau de bord</option><option value="#/heures"${cur.page === 'heures' ? ' selected' : ''}>Feuille d'heures</option><option value="#/recherche"${cur.page === 'recherche' ? ' selected' : ''}>Recherche globale</option>` + LIST.map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
   filtrer();
 }
 /* recherche d'affaire (n°, nom, client) : filtre le menu et le tableau d'accueil ; Entrée ouvre la 1re */
 const cleS = (c) => esc(nrm(`${c.ref_code} ${c.nom} ${c.client || ''}`));
 function filtrer() { const t = String($('#chq').value).split(/\s+/).map(nrm).filter(Boolean); $$('[data-s]').forEach((e) => { e.hidden = !t.every((w) => e.dataset.s.includes(w)); }); }
 $('#chq').addEventListener('input', filtrer);
-$('#chq').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const a = $$('#nav a[data-s]').find((x) => !x.hidden); if (a) location.hash = a.getAttribute('href'); } else if (e.key === 'Escape') { e.target.value = ''; filtrer(); } });
+$('#chq').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const a = $$('#nav a[data-s]').find((x) => !x.hidden); if (a) location.hash = a.getAttribute('href'); else if (e.target.value.trim()) location.hash = '#/recherche/' + encodeURIComponent(e.target.value.trim()); } else if (e.key === 'Escape') { e.target.value = ''; filtrer(); } });
 $('#mobsel').addEventListener('change', (e) => { location.hash = e.target.value; });
 addEventListener('hashchange', route);
 $('#addch').addEventListener('click', () => drawerChantier(null));
@@ -493,10 +496,13 @@ function renderChantier(anim) {
   view.innerHTML = `<div class="top"><div class="crumb"><a href="#/">Affaires</a> / ${esc(c.ref_code)}</div>
     <div class="th"><h1>${esc(c.nom)}<div class="meta">Affaire ${esc(c.ref_code)} · ${esc(c.client || 'client ?')}${c.adresse ? ' · ' + esc(c.adresse) : ''}${c.societe ? ' · ' + esc(c.societe) : ''}${badgeInc(X)}</div></h1>
       <span class="sync" title="Dernière lecture des données Graneet"><i class="${old ? 'old' : ''}"></i>Graneet : ${X.ext ? new Date(X.ext).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'}) : 'jamais'}</span>
+      <button class="btn sec" type="button" id="xls" title="Toutes les données de l'affaire dans un fichier Excel">Excel</button><button class="btn sec" type="button" id="pdf" title="Imprimer ou enregistrer en PDF l'onglet affiché">PDF</button>
       <button class="btn sec" type="button" id="edch">Paramètres</button></div>
     <nav class="tabs" aria-label="Rubriques">${TABS.map(([k, l]) => `<a href="#/c/${c.id}/${k}" class="${k === cur.tab ? 'on' : ''}"${k === cur.tab ? ' aria-current="page"' : ''}>${l}${nb[k] ? ` <span class="ct${k === 'synthese' ? ' red' : ''}">${nb[k]}</span>` : ''}</a>`).join('')}</nav></div>
   <div class="content${anim && !RM ? ' fadein' : ''}" id="pane"></div>`;
   $('#edch').addEventListener('click', () => drawerChantier(c));
+  $('#xls').addEventListener('click', () => exportExcel(X, R));
+  $('#pdf').addEventListener('click', () => print());
   const pane = $('#pane');
   ({synthese: tSynthese, bilan: tBilan, achats: tAchats, commandes: tCommandes, facturation: tFacturation, tresorerie: tTreso, heures: tHeures, raf: tRaf, devis: tDevis, journal: tJournal})[cur.tab](pane, X, R);
 }
@@ -863,8 +869,9 @@ async function marquerDoublons(L) {
   for (const o of L) if (!o.err && ex.has(clePt(o))) o.err = 'Déjà présent';
 }
 function renderHeures() {
-  view.innerHTML = `<div class="top"><div class="crumb">Groupe TIB · TIB Interior</div><div class="th"><h1>Feuille d'heures<div class="meta">Importez des heures déjà faites (Excel ou CSV) : elles sont rattachées aux affaires par leur numéro et comptées dans la marge.</div></h1><button class="btn" type="button" id="hmod">Télécharger le modèle</button></div><div style="height:16px"></div></div>
+  view.innerHTML = `<div class="top"><div class="crumb">Groupe TIB · TIB Interior</div><div class="th"><h1>Feuille d'heures<div class="meta">Saisissez les heures de la semaine d'une personne, ou importez un fichier (Excel ou CSV) : elles sont comptées dans la marge de chaque affaire.</div></h1><button class="btn sec" type="button" id="hmod">Télécharger le modèle</button></div><div style="height:16px"></div></div>
   <div class="content fadein">
+    <div id="hsaisie" style="display:flex;flex-direction:column;gap:24px"></div>
     <div class="card"><div class="hd"><h2>Importer un fichier</h2></div>
       <div class="bd" style="display:flex;flex-direction:column;gap:10px"><input type="file" class="in" id="hfile" accept=".xlsx,.xls,.xlsm,.csv,.txt">
       <p class="tfoot-note" style="margin:0">Colonnes : ${HCOLS.join(' · ')}. Une ligne par personne, affaire, poste et semaine (ou par jour avec une Date). Postes : ${POSTES_DEF.map((p) => `${p[0]} = ${p[1]}`).join(' · ')}. Les lignes déjà présentes ne sont pas réimportées.</p></div></div>
@@ -885,9 +892,7 @@ function renderHeures() {
       go.disabled = true; go.textContent = 'Import en cours…';
       try {
         const ids = [...new Set(ok.map((o) => o.chantier))];
-        const have = new Set((await q(db.from('saisies').select('chantier_id,cle').in('chantier_id', ids).like('cle', 'poste:%'))).map((r) => r.chantier_id + r.cle));
-        const ups = ids.flatMap((id) => POSTES_DEF.map(([code, nom, col, tv, tr], i) => ({chantier_id: id, cle: 'poste:' + code, valeur: {nom, ordre: i + 1, budget_colonne: col, taux_vente: tv, taux_revient: tr, provision_heures: 0, avancement: 0}, modifie_par: who()})).filter((r) => !have.has(id + r.cle)));
-        if (ups.length) await q(db.from('saisies').upsert(ups));
+        await assurerPostes(ids);
         for (let i = 0; i < ok.length; i += 500) await q(db.from('pointages').insert(ok.slice(i, i + 500).map((o) => ({chantier_id: o.chantier, personne: o.personne, societe: o.societe, poste: o.poste, annee: o.annee, semaine: o.semaine, heures: o.heures, source: 'import site', modifie_par: who()}))));
         for (const id of ids) { delete cache[id]; try { await ensure(id); await majMarge(id); } catch (e) { /* recalcul au prochain affichage */ } }
         toast(`${ok.length} ligne${ok.length > 1 ? 's' : ''} importée${ok.length > 1 ? 's' : ''} sur ${ids.length} affaire${ids.length > 1 ? 's' : ''}`);
@@ -905,6 +910,180 @@ function renderHeures() {
       await marquerDoublons(L); draw();
     } catch (e) { $('#hprev').innerHTML = ''; toast(e.message, true); }
   });
+  saisieHeures($('#hsaisie'));
+}
+
+/* ---------- saisie directe : la semaine d'une personne, une ligne par affaire et poste, heures par jour ---------- */
+const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+let PERS = null;
+const nomPers = (v) => { v = String(v || '').trim(); const e = (PERS || []).find((x) => nrm(x.personne) === nrm(v)); return e ? e.personne : v.toUpperCase(); };
+async function assurerPostes(ids) {
+  const have = new Set((await q(db.from('saisies').select('chantier_id,cle').in('chantier_id', ids).like('cle', 'poste:%'))).map((r) => r.chantier_id + r.cle));
+  const ups = ids.flatMap((id) => POSTES_DEF.map(([code, nom, col, tv, tr], i) => ({chantier_id: id, cle: 'poste:' + code, valeur: {nom, ordre: i + 1, budget_colonne: col, taux_vente: tv, taux_revient: tr, provision_heures: 0, avancement: 0}, modifie_par: who()})).filter((r) => !have.has(id + r.cle)));
+  if (ups.length) await q(db.from('saisies').upsert(ups));
+}
+async function apresHeures(ids) { for (const id of new Set(ids)) { delete cache[id]; try { await ensure(id); await majMarge(id); } catch (e) { /* recalcul au prochain affichage */ } } renderNav(); }
+const jourLocal = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+function saisieHeures(box) {
+  const affs = LIST.filter((c) => c.actif !== false), lab = (c) => `${c.ref_code} · ${c.nom}`;
+  const trouve = (v) => { v = String(v || '').trim(); return affs.find((c) => lab(c) === v) || affs.find((c) => String(c.ref_code) === v.split(/[\s·]/)[0]); };
+  let pers = ''; try { pers = localStorage.getItem('suivi_hpers') || ''; } catch (e) {}
+  const ligne = () => `<tr class="hl"><td class="l"><input class="in" list="haff" data-k="aff" placeholder="N° ou nom d'affaire" style="min-width:200px;width:100%"></td><td class="l"><select class="in" data-k="poste">${POSTES_DEF.map((p) => `<option value="${p[0]}">${esc(p[1])}</option>`).join('')}</select></td>${JOURS.map((j, i) => `<td><input class="in" type="number" min="0" max="24" step="0.25" data-j="${i}" style="width:58px"></td>`).join('')}<td class="tot">—</td><td><button class="btn sec sm" type="button" data-rm title="Retirer la ligne">×</button></td></tr>`;
+  box.innerHTML = `<div class="card"><div class="hd"><h2>Saisir des heures</h2><span class="sub">Une ligne par affaire et par poste, les heures jour par jour</span></div>
+    <div class="bd" style="display:flex;flex-direction:column;gap:12px">
+      <div class="frow"><label class="fld"><span>Personne</span><input class="in" id="hpers" list="hppl2" value="${esc(pers)}" placeholder="NOM PRÉNOM" autocomplete="off"><datalist id="hppl2"></datalist></label>
+      <label class="fld"><span>Semaine (choisir un jour)</span><input class="in" id="hday" type="date" value="${jourLocal()}"></label></div>
+      <span class="leg" id="hwk"></span>
+      <datalist id="haff">${affs.map((c) => `<option value="${esc(lab(c))}">`).join('')}</datalist>
+      <div class="tw"><table><thead><tr><th class="l">Affaire</th><th class="l">Poste</th>${JOURS.map((j) => `<th class="hj">${j}</th>`).join('')}<th>Total</th><th></th></tr></thead><tbody id="hgrid">${ligne()}</tbody></table></div>
+      <div style="display:flex;gap:8px;align-items:center"><button class="btn sec" type="button" id="hline">+ Ligne</button><button class="btn" type="button" id="hsave">Enregistrer</button><span style="flex:1"></span><span class="leg" id="htot"></span></div>
+    </div></div>
+    <div class="card"><div class="hd"><h2>Déjà saisi cette semaine</h2><span class="sub" id="hdejasub"></span></div><div class="tw"><table><thead><tr><th class="l">Affaire</th><th class="l">Poste</th><th>Jour</th><th>Heures</th><th class="l">Source</th><th></th></tr></thead><tbody id="hdeja"></tbody></table></div></div>`;
+  const grid = $('#hgrid', box);
+  const sem = () => { const d = new Date(($('#hday').value || jourLocal()) + 'T12:00'); const [y, w] = isoWeek(isNaN(d) ? new Date() : d); const lu = weekMonday(y, w); const j = (i) => { const t = new Date(lu + 'T12:00'); t.setDate(t.getDate() + i); return new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }; return {y, w, j}; };
+  const tots = () => { let all = 0; $$('tr.hl', grid).forEach((tr) => { const t = $$('[data-j]', tr).reduce((s, i) => s + (+i.value || 0), 0); all += t; $('.tot', tr).textContent = t ? H(t) : '—'; }); $('#htot').textContent = all ? 'Total à enregistrer : ' + H(all) : ''; };
+  const deja = async () => {
+    const p = nomPers($('#hpers').value), s = sem(), tb = $('#hdeja');
+    if (!p) { tb.innerHTML = '<tr><td colspan="6" class="empty">Choisissez une personne.</td></tr>'; $('#hdejasub').textContent = ''; return; }
+    let rs; try { rs = await q(db.from('pointages').select('id,chantier_id,poste,jour,heures,source').eq('personne', p).eq('annee', s.y).eq('semaine', s.w).order('jour')); } catch (e) { tb.innerHTML = `<tr><td colspan="6" class="empty">${esc(e.message)}</td></tr>`; return; }
+    const byId = new Map(LIST.map((c) => [c.id, c])), pn = Object.fromEntries(POSTES_DEF.map((x) => [x[0], x[1]]));
+    $('#hdejasub').textContent = rs.length ? `${p} · ${rs.length} ligne${rs.length > 1 ? 's' : ''} · ${H(rs.reduce((a, r) => a + +r.heures, 0))}` : '';
+    tb.innerHTML = rs.map((r) => { const c = byId.get(r.chantier_id), lib = r.source !== 'import';
+      return `<tr><td class="l">${c ? `<a href="#/c/${c.id}/heures"><b>${esc(c.ref_code)}</b> · ${esc(c.nom)}</a>` : '—'}</td><td class="l">${esc(pn[r.poste] || r.poste)}</td><td>${r.jour ? D(r.jour) : 'semaine'}</td><td>${lib ? `<input class="in" type="number" min="0.25" max="200" step="0.25" value="${+r.heures}" data-hed="${r.id}" data-c="${r.chantier_id}" style="width:80px">` : H(+r.heures)}</td><td class="l"><span class="b ${lib ? 'man' : 'mut'}">${r.source === 'saisie' ? 'Saisie site' : r.source === 'import site' ? 'Import fichier' : 'Import'}</span></td><td>${lib ? `<button class="btn dang sm" type="button" data-hdl="${r.id}" data-c="${r.chantier_id}">Supprimer</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">Rien de saisi pour cette semaine.</td></tr>';
+    $$('[data-hed]', tb).forEach((i) => i.addEventListener('change', async () => { const v = +String(i.value).replace(',', '.'); if (!(v > 0 && v <= 200)) { toast('Heures invalides : pour retirer la ligne, cliquez sur Supprimer', true); return; } try { await q(db.from('pointages').update({heures: v, modifie_par: who()}).eq('id', i.dataset.hed)); toast('Heures modifiées'); await apresHeures([i.dataset.c]); deja(); } catch (e) { toast(e.message, true); } }));
+    $$('[data-hdl]', tb).forEach((b) => b.addEventListener('click', async () => { if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Confirmer'; return; } try { await q(db.from('pointages').delete().eq('id', b.dataset.hdl)); toast('Ligne supprimée'); await apresHeures([b.dataset.c]); deja(); } catch (e) { toast(e.message, true); } }));
+  };
+  const majSem = () => { const s = sem(); $('#hwk').textContent = `Semaine ${s.w} · ${s.y} — du ${D(s.j(0))} au ${D(s.j(5))}`; $$('th.hj', box).forEach((th, i) => { th.textContent = `${JOURS[i]} ${s.j(i).slice(8, 10)}`; }); deja(); };
+  const chargerPers = async () => { if (!PERS) { try { PERS = await q(db.from('v_personnes').select('personne,societe,n').order('n', {ascending: false}).limit(2000)); } catch (e) { PERS = []; } } const dl = $('#hppl2'); if (dl) dl.innerHTML = PERS.map((x) => `<option value="${esc(x.personne)}">`).join(''); };
+  grid.addEventListener('input', tots);
+  grid.addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (!b) return; b.closest('tr').remove(); if (!grid.children.length) grid.insertAdjacentHTML('beforeend', ligne()); tots(); });
+  $('#hline').addEventListener('click', () => { grid.insertAdjacentHTML('beforeend', ligne()); $('tr.hl:last-child [data-k="aff"]', grid).focus(); });
+  $('#hpers').addEventListener('change', deja); $('#hday').addEventListener('change', majSem);
+  $('#hsave').addEventListener('click', async () => {
+    const p = nomPers($('#hpers').value), s = sem(), rows = [];
+    if (!p) { toast('Indiquez la personne', true); $('#hpers').focus(); return; }
+    const soc = ((PERS || []).find((x) => x.personne === p) || {}).societe || null;
+    for (const tr of $$('tr.hl', grid)) {
+      const v = $('[data-k="aff"]', tr).value, hs = $$('[data-j]', tr).map((i) => +String(i.value).replace(',', '.') || 0);
+      if (!v.trim() && !hs.some(Boolean)) continue;
+      const c = trouve(v); if (!c) { toast(`Affaire inconnue : « ${v || 'vide'} ». Choisissez-la dans la liste.`, true); return; }
+      if (hs.some((h) => h < 0 || h > 24)) { toast('Entre 0 et 24 heures par jour', true); return; }
+      hs.forEach((h, i) => { if (h > 0) rows.push({chantier_id: c.id, personne: p, societe: soc, poste: $('[data-k="poste"]', tr).value, annee: s.y, semaine: s.w, jour: s.j(i), heures: h, source: 'saisie', modifie_par: who()}); });
+    }
+    if (!rows.length) { toast('Aucune heure à enregistrer', true); return; }
+    const b = $('#hsave'); b.disabled = true; b.textContent = 'Enregistrement…';
+    try {
+      const ids = [...new Set(rows.map((r) => r.chantier_id))];
+      await assurerPostes(ids); await q(db.from('pointages').insert(rows));
+      try { localStorage.setItem('suivi_hpers', p); } catch (e) {}
+      toast(`${H(rows.reduce((a, r) => a + r.heures, 0))} enregistrées sur ${ids.length} affaire${ids.length > 1 ? 's' : ''}`);
+      grid.innerHTML = ligne(); tots(); if (!PERS.some((x) => x.personne === p)) { PERS = null; chargerPers(); }
+      await apresHeures(ids); deja();
+    } catch (e) { toast(e.message, true); }
+    b.disabled = false; b.textContent = 'Enregistrer';
+  });
+  chargerPers(); majSem(); tots();
+}
+
+/* ============ toutes les affaires chargées (tableau de bord, recherche) ============ */
+async function chargerTout() {
+  if (listVieille) { try { LIST = await q(db.from('chantiers').select('*').order('ref_code')); listVieille = false; } catch (e) {} }
+  for (let i = 0; i < LIST.length; i += 10) await Promise.all(LIST.slice(i, i + 10).map((c) => ensure(c.id).catch(() => null)));
+  return LIST.filter((c) => cache[c.id]).map((c) => [c, cache[c.id], calc(cache[c.id])]);
+}
+const enTete = (titre, meta) => `<div class="top"><div class="crumb">Groupe TIB · TIB Interior</div><div class="th"><h1>${titre}<div class="meta">${meta}</div></h1></div><div style="height:16px"></div></div>`;
+const lienAff = (c, tab) => `<a href="#/c/${c.id}/${tab || 'synthese'}"><b>${esc(c.ref_code)}</b> · ${esc(c.nom)}</a>`;
+const lienSit = (c, s) => gLien(s.id && c.graneet_project_id && `/projects/${c.graneet_project_id}/sales/statements/progress-statements/${s.id}`, 'Graneet');
+
+/* ============ tableau de bord direction ============ */
+let pilTok = 0;
+async function renderPilotage() {
+  const tok = ++pilTok; view.innerHTML = '<div class="loading">Chargement du tableau de bord…</div>';
+  const A = (await chargerTout()).filter(([c]) => c.actif !== false);
+  if (tok !== pilTok || cur.page !== 'pilotage') return;
+  const today = new Date().toISOString().slice(0, 10), an = today.slice(0, 4), pl = (n, m) => n > 1 ? m + 's' : m;
+  const tm = A.reduce((s, [, , R]) => s + R.K.marche, 0), tmg = A.reduce((s, [, , R]) => s + R.K.marge, 0), nNeg = A.filter(([, , R]) => R.K.marge < 0).length;
+  const risque = [...A].sort((a, b) => a[2].K.mpct - b[2].K.mpct).slice(0, 5);
+  const late = A.flatMap(([c, X]) => (X.G.situations || []).filter((s) => +s.reste > 0 && s.echeance && s.echeance < today).map((s) => ({c, s, j: Math.round((Date.parse(today) - Date.parse(s.echeance)) / 864e5)}))).sort((a, b) => b.j - a.j);
+  const lateTot = late.reduce((s, x) => s + +x.s.reste, 0), parCli = {}; for (const x of late) parCli[x.c.client || 'Client ?'] = (parCli[x.c.client || 'Client ?'] || 0) + +x.s.reste;
+  const nf = A.flatMap(([c, , R]) => R.cmds.filter((o) => o.far > 0.5).map((o) => ({c, o}))).sort((a, b) => b.o.far - a.o.far), nfTot = nf.reduce((s, x) => s + x.o.far, 0);
+  const nfAff = A.map(([c, , R]) => { const o = R.cmds.filter((x) => x.far > 0.5); return {c, n: o.length, t: o.reduce((s, x) => s + x.far, 0), v: o.length ? o.map((x) => x.d).sort()[0] : ''}; }).filter((x) => x.n).sort((a, b) => b.t - a.t);
+  const jours = [...new Set(A.flatMap(([, X]) => X.histo.map((h) => h.jour)))].sort();
+  const courbe = jours.map((d) => [d, A.reduce((s, [, X]) => { let v = 0; for (const h of X.histo) if (h.jour <= d) v = +h.marge; return s + v; }, 0)]);
+  const ans = [...new Set(A.flatMap(([, , R]) => [...R.cmds, ...R.sans].map((o) => (o.d || '').slice(0, 4))).filter((y) => /^20\d\d$/.test(y) && y <= an))].sort().reverse();
+  view.innerHTML = enTete('Tableau de bord', `${A.length} affaires en cours · calculé avec les données Graneet du matin et les saisies du site`) + `<div class="content fadein">
+    <div class="kpis">${kpi('Marge prévisionnelle totale', E0(tmg), tm ? P(tmg / tm) + ' du marché (' + E0(tm) + ')' : '', tmg < 0, true)}${kpi('Affaires en marge négative', String(nNeg), 'sur ' + A.length + ' en cours', nNeg > 0)}${kpi('Retards de paiement clients', E0(lateTot), `${late.length} ${pl(late.length, 'situation')} ${pl(late.length, 'échue')} (TTC)`, lateTot > 0)}${kpi('Reste à facturer fournisseurs', E0(nfTot), `${nf.length} ${pl(nf.length, 'commande')} pas encore ${pl(nf.length, 'facturée')}`)}</div>
+    <div class="g2">
+      <div class="card"><div class="hd"><h2>Évolution de la marge du portefeuille</h2><span class="sub">Somme des marges prévisionnelles, jour par jour</span></div><div class="bd"><div class="fig" id="pmarge"></div></div></div>
+      <div class="card"><div class="hd"><h2>Affaires à surveiller</h2><span class="sub">Les 5 marges les plus faibles</span></div><div class="tw"><table><thead><tr><th class="l">Affaire</th><th>Marge prév.</th><th>Marge %</th><th class="l">Points</th></tr></thead><tbody>${risque.map(([c, X, R]) => `<tr><td class="l">${lienAff(c)}${incomplet(X) ? ` <span class="b warn" title="${INC_TIP}">incomplète</span>` : ''}</td><td${sgn(R.K.marge)}><b>${E0(R.K.marge)}</b></td><td${sgn(R.K.mpct)}>${P(R.K.mpct)}</td><td class="l">${R.alerts.length ? `<span class="b ${R.alerts.some((a) => a[0] === 'bad') ? 'bad' : 'warn'}">${R.alerts.length} ${pl(R.alerts.length, 'point')}</span>` : '<span class="b ok">RAS</span>'}</td></tr>`).join('')}</tbody></table></div></div>
+    </div>
+    <div class="card"><div class="hd"><h2>Retards de paiement clients</h2><span class="sub">${Object.entries(parCli).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)} : ${E0(v)}`).join(' · ') || 'Aucun retard'}</span></div>
+      <div class="tw tall"><table><thead><tr><th class="l">Affaire</th><th class="l">Client</th><th class="l">Situation</th><th>Échéance</th><th>Retard</th><th>Reste dû TTC</th><th class="l">Relancer</th></tr></thead><tbody>${late.map(({c, s, j}) => `<tr><td class="l">${lienAff(c, 'facturation')}</td><td class="l">${esc(c.client || '—')}</td><td class="l">${esc(s.situation || '')}<span class="sm">${esc(s.numero || '')}</span></td><td>${D(s.echeance)}</td><td class="n"><b>${j} j</b></td><td><b>${E0(+s.reste)}</b></td><td class="l">${lienSit(c, s) || '—'}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Aucune situation en retard.</td></tr>'}</tbody></table></div></div>
+    <div class="g2">
+      <div class="card"><div class="hd"><h2>Commandes non facturées, par affaire</h2><span class="sub">Ce qui reste à recevoir des fournisseurs</span></div><div class="tw tall"><table><thead><tr><th class="l">Affaire</th><th>Commandes</th><th>Plus ancienne</th><th>Reste à facturer</th></tr></thead><tbody>${nfAff.map((x) => `<tr><td class="l">${lienAff(x.c, 'commandes')}</td><td>${x.n}</td><td>${D(x.v)}</td><td><b>${E0(x.t)}</b></td></tr>`).join('') || '<tr><td colspan="4" class="empty">Tout est facturé.</td></tr>'}</tbody></table></div></div>
+      <div class="card"><div class="hd"><h2>Plus gros restes à facturer</h2><span class="sub">Les 40 premières commandes</span></div><div class="tw tall"><table><thead><tr><th class="l">Commande</th><th class="l">Fournisseur</th><th>Commandé</th><th>Reste</th></tr></thead><tbody>${nf.slice(0, 40).map(({c, o}) => `<tr><td class="l"><b>${esc(o.n)}</b> · ${esc(c.ref_code)}<span class="sm">${D(o.d)}${gLien(o.gid && '/purchases/orders/' + o.gid, 'Graneet')}</span></td><td class="l w">${esc(o.f)}<span class="sm">${esc(o.l)}</span></td><td>${E0(o.m)}</td><td><b>${E0(o.far)}</b></td></tr>`).join('') || '<tr><td colspan="4" class="empty">Aucune.</td></tr>'}</tbody></table></div></div>
+    </div>
+    <div class="card"><div class="hd"><h2>Classement des fournisseurs</h2><select class="in" id="pfy" style="width:auto"><option value="">Toutes les années</option>${ans.map((y) => `<option${y === an ? ' selected' : ''}>${y}</option>`).join('')}</select><span class="sub" id="pfc"></span></div>
+      <div class="tw tall"><table><thead><tr><th>#</th><th class="l">Fournisseur</th><th>Commandes</th><th>Commandé HT</th><th>Facturé HT</th><th>Affaires</th><th>Part des achats</th></tr></thead><tbody id="pft"></tbody></table></div></div>
+  </div>`;
+  const pm = $('#pmarge');
+  if (courbe.length > 1) lineChart(pm, [{name: 'Marge du portefeuille', color: 'var(--acc)', pts: courbe}], {zero: true, fmt: E0, h: 240}); else pm.innerHTML = '<div class="empty">La courbe se construit avec les synchros quotidiennes.</div>';
+  const fourn = () => {
+    const y = $('#pfy').value, M = {}, get = (k) => M[k] || (M[k] = {f: k, n: 0, cmd: 0, fa: 0, aff: new Set()});
+    for (const [c, , R] of A) {
+      for (const o of R.cmds) if (!y || (o.d || '').startsWith(y)) { const m = get(o.f || '—'); if (o.split !== 2) m.n++; m.cmd += o.m; m.fa += o.fa; m.aff.add(c.id); }
+      for (const s of R.sans) if (!y || (s.d || '').startsWith(y)) { const m = get(s.f || '—'); m.fa += s.fa; m.aff.add(c.id); }
+    }
+    const L = Object.values(M).map((m) => Object.assign(m, {v: Math.max(m.cmd, m.fa)})).filter((m) => m.v > 0.5).sort((a, b) => b.v - a.v), T = L.reduce((s, m) => s + m.v, 0);
+    $('#pfc').textContent = `${L.length} ${pl(L.length, 'fournisseur')} · ${E0(T)}`;
+    $('#pft').innerHTML = L.map((m, i) => `<tr><td class="mut">${i + 1}</td><td class="l"><b style="font-weight:500">${esc(m.f)}</b></td><td>${m.n || '—'}</td><td>${E0(m.cmd)}</td><td>${E0(m.fa)}</td><td>${m.aff.size}</td><td>${P(T ? m.v / T : 0)}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Aucun achat sur cette période.</td></tr>';
+  };
+  $('#pfy').addEventListener('change', fourn); fourn();
+}
+
+/* ============ recherche globale : commandes, factures, situations, heures, affaires ============ */
+let rechA = null;
+function renderRecherche(t0) {
+  view.innerHTML = enTete('Recherche globale', 'Dans toutes les affaires : n° de commande ou de facture, fournisseur, client, situation, personne…') + `<div class="content fadein"><div class="card"><div class="bd"><input class="in" id="rq" type="search" placeholder="Ex. CF20250262, Würth, FC3091, DUPONT…" style="width:100%;font-size:15px;height:40px" value="${esc(t0 || '')}" autocomplete="off"></div></div><div id="rres"></div></div>`;
+  const inp = $('#rq'); let tm, tok = 0; inp.focus();
+  const go = async () => {
+    const t = inp.value.trim(), w = t.split(/\s+/).map(nrm).filter(Boolean), my = ++tok; history.replaceState(null, '', '#/recherche' + (t ? '/' + encodeURIComponent(t) : ''));
+    if (!w.length) { $('#rres').innerHTML = ''; return; }
+    if (!rechA) { $('#rres').innerHTML = '<div class="loading">Chargement des affaires…</div>'; rechA = await chargerTout(); setTimeout(() => { rechA = null; }, 5 * 6e4); }
+    if (my !== tok || cur.page !== 'recherche') return;
+    const ok = (...f) => { const s = nrm(f.join(' ')); return w.every((x) => s.includes(x)); }, res = [];
+    for (const [c, X, R] of rechA) {
+      if (ok(c.ref_code, c.nom, c.client, c.adresse)) res.push({ty: 'Affaire', c, t: esc(c.client || ''), dt: '', m: R.K.marche, h: 'synthese', g: ''});
+      for (const o of R.cmds) if (o.split !== 2 && ok(o.n, o.f, o.l, o.fn)) res.push({ty: 'Commande', c, t: `<b>${esc(o.n)}</b> · ${esc(o.f)}<span class="sm">${esc(o.l)}${o.fn ? ' · factures ' + esc(o.fn) : ''}</span>`, dt: o.d, m: o.m, h: 'commandes', g: gLien(o.gid && '/purchases/orders/' + o.gid, 'Graneet')});
+      for (const s of R.sans) if (ok(s.no, s.f, s.t)) res.push({ty: 'Facture fournisseur', c, t: `<b>${esc(s.no)}</b> · ${esc(s.f)}<span class="sm">${esc(s.t || '')} · sans commande</span>`, dt: s.d, m: s.fa, h: 'commandes', g: gLien(s.gid && '/purchases/supplier-invoices/' + s.gid, 'Graneet')});
+      for (const s of X.G.situations || []) if (ok(s.numero, s.situation, c.client)) res.push({ty: 'Situation client', c, t: `<b>${esc(s.numero || '')}</b> · ${esc(s.situation || '')}<span class="sm">${esc(s.statut || '')}</span>`, dt: s.date, m: s.montant_ht, h: 'facturation', g: lienSit(c, s)});
+      const ppl = {}; for (const p of X.pointages) if (ok(p.personne, p.societe)) ppl[p.personne] = (ppl[p.personne] || 0) + +p.heures;
+      for (const [n, hh] of Object.entries(ppl)) res.push({ty: 'Heures', c, t: `<b>${esc(n)}</b><span class="sm">${H(hh)} pointées</span>`, dt: '', m: null, h: 'heures', g: ''});
+    }
+    res.sort((a, b) => (b.dt || '').localeCompare(a.dt || ''));
+    const nb = {}; for (const r of res) nb[r.ty] = (nb[r.ty] || 0) + 1;
+    $('#rres').innerHTML = `<div class="card"><div class="hd"><h2>${res.length} résultat${res.length > 1 ? 's' : ''}</h2><span class="sub">${Object.entries(nb).map(([k, v]) => `${k} : ${v}`).join(' · ')}${res.length > 300 ? ' · 300 premiers affichés' : ''}</span></div>
+      <div class="tw tall"><table><thead><tr><th class="l">Type</th><th class="l">Affaire</th><th class="l">Élément</th><th>Date</th><th>Montant HT</th><th class="l"></th></tr></thead><tbody>${res.slice(0, 300).map((r) => `<tr class="click" data-go="#/c/${r.c.id}/${r.h}"><td class="l"><span class="b mut">${r.ty}</span></td><td class="l"><b>${esc(r.c.ref_code)}</b> · ${esc(r.c.nom)}</td><td class="l w">${r.t}</td><td>${D(r.dt)}</td><td>${r.m === null ? '—' : E0(r.m)}</td><td class="l">${r.g}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Aucun résultat.</td></tr>'}</tbody></table></div></div>`;
+    $$('tr[data-go]', $('#rres')).forEach((tr) => tr.addEventListener('click', (e) => { if (!e.target.closest('a')) location.hash = tr.dataset.go; }));
+  };
+  inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(go, 250); });
+  if (t0) go();
+}
+
+/* ============ export Excel d'une affaire ============ */
+async function exportExcel(X, R) {
+  try {
+    toast('Préparation du fichier…'); const XL = await loadXLSX(), c = X.ch, K = R.K, wb = XL.utils.book_new();
+    const add = (nom, rows) => XL.utils.book_append_sheet(wb, XL.utils.aoa_to_sheet(rows), nom);
+    add('Synthèse', [['Affaire', `${c.ref_code} · ${c.nom}`], ['Client', c.client || ''], ['Exporté le', new Date().toLocaleString('fr-FR')], ['Données Graneet du', X.ext ? new Date(X.ext).toLocaleString('fr-FR') : ''], [], ['Indicateur', 'Montant (€)'], ['Marché HT', r2(K.marche)], ['Facturé HT', r2(K.facture)], ['Encaissé', r2(K.encaisse)], ['Reste à encaisser', r2(K.resteEnc)], ['Dépenses à date', r2(K.depenses)], ["dont main-d'œuvre", r2(K.moDate)], ['dont achats facturés', r2(K.achFa)], ['Reste à faire', r2(K.reste)], ['Prix de revient prévisionnel', r2(K.pr)], ['Marge prévisionnelle', r2(K.marge)], ['Marge %', r2(K.mpct * 100)], [], ["Points d'attention"], ...R.alerts.map((a) => [a[1].replace(/<[^>]+>/g, '')])]);
+    add('Achats par famille', [['Famille', 'Groupe', 'Budget', 'Commandé', 'Facturé', 'Reste à facturer', 'Reste à engager', 'Dépenses prév.', 'Marge', 'État'], ...[...R.FA, ...R.FB].map((f) => [f.famille, f.groupe === 'devis' ? 'Devis' : 'Hors devis', f.budget, f.cmd, f.fa, f.far, f.rae, f.dep, f.marge, f.etat])]);
+    add('Commandes', [['N°', 'Date', 'Fournisseur', 'Libellé', 'Statut', 'Famille', 'Montant HT', 'Facturé HT', 'Reste à facturer', 'Factures'], ...R.cmds.map((o) => [o.n, o.d, o.f, o.l, o.st, o.famille, o.m, o.fa, o.far, o.fn])]);
+    add('Factures sans commande', [['Date', 'Fournisseur', 'N°', 'Type', 'Statut', 'Famille', 'Montant HT'], ...R.sans.map((s) => [s.d, s.f, s.no, s.t, s.st, s.famille, s.fa])]);
+    add('Situations', [['Situation', 'N°', 'Date', 'Échéance', 'Montant HT', 'Cumul HT', 'Net à payer TTC', 'Statut', 'Payée le', 'Reste dû'], ...(X.G.situations || []).map((s) => [s.situation, s.numero, s.date, s.echeance, s.montant_ht, s.cumul_ht, s.net_a_payer, s.statut, s.date_paiement, s.reste])]);
+    add('Heures', [['Personne', 'Société', 'Poste', 'Année', 'Semaine', 'Jour', 'Heures', 'Source'], ...X.pointages.map((p) => [p.personne, p.societe || '', p.poste, p.annee, p.semaine, p.jour || '', +p.heures, p.source])]);
+    add('Historique marge', [['Jour', 'Marché', 'Dépenses', 'Prix de revient', 'Marge', 'Marge %'], ...X.histo.map((h) => [h.jour, +h.marche, +h.depenses, +h.prix_revient, +h.marge, r2(+h.marge_pct * 100)])]);
+    XL.writeFile(wb, `Affaire ${c.ref_code} - ${jourLocal()}.xlsx`);
+  } catch (e) { toast(e.message, true); }
 }
 
 /* ---------- Heures pointées ---------- */
