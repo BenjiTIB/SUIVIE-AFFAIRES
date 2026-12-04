@@ -124,3 +124,18 @@ if len(sys.argv) > 3:
            f"select marge, marge_pct from public.calculer_marge('{cid}', 'auto');\n")
     open(os.path.join(out, "upsert.sql"), "w", encoding="utf-8").write(sql)
     print("upsert.sql", len(sql), "caractères")
+    # Envoi direct à Supabase (fonction importer_graneet) si SYNC_TOKEN est défini : pas de SQL à recopier.
+    tok = os.environ.get("SYNC_TOKEN")
+    if tok:
+        import re, urllib.request
+        page = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "index.html"), encoding="utf-8").read()
+        url = re.search(r"SUPABASE_URL = '([^']+)'", page).group(1)
+        key = re.search(r"SUPABASE_KEY = '([^']+)'", page).group(1)
+        body = json.dumps({"p_token": tok, "p_chantier": cid, "p_lots": LOTS}, ensure_ascii=False).encode("utf-8")
+        req = urllib.request.Request(url + "/rest/v1/rpc/importer_graneet", data=body, method="POST",
+                                     headers={"apikey": key, "Authorization": "Bearer " + key, "Content-Type": "application/json"})
+        try:
+            print("ENVOI OK", urllib.request.urlopen(req, timeout=60).read().decode("utf-8")[:200])
+        except Exception as e:
+            detail = e.read().decode("utf-8", "replace")[:300] if hasattr(e, "read") else ""
+            raise SystemExit(f"ENVOI ÉCHEC : {e} {detail}")
