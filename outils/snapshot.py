@@ -66,14 +66,14 @@ rows = []
 for b in load("situations"):
     ps = b.get("progressStatement") or {}
     pays = sorted(d10(x.get("paidAt")) for x in (b.get("payments") or []))
-    rows.append({"situation": b.get("name"), "numero": b.get("invoiceNumber"), "date": d10(b.get("billingDate")),
+    rows.append({"id": ps.get("id"), "situation": b.get("name"), "numero": b.get("invoiceNumber"), "date": d10(b.get("billingDate")),
                  "echeance": d10(b.get("paymentDeadline")), "montant_ht": c(ps.get("nonCumulativeProgressAmountExVAT")),
                  "cumul_ht": c(ps.get("cumulativeProgressAmountExVAT")),
                  "avancement": round(float(ps.get("cumulativeProgressPercentage") or 0) / 100, 4),
                  "net_a_payer": c(b.get("totalToBePaidIncVAT")), "statut": STB.get(b.get("status"), b.get("status")),
                  "date_paiement": pays[-1] if pays else "", "reste": c(b.get("remainingToBePaidIncVAT"))})
 rows.sort(key=lambda r: r["date"])
-write("situations", ["situation", "numero", "date", "echeance", "montant_ht", "cumul_ht", "avancement", "net_a_payer", "statut", "date_paiement", "reste"], rows)
+write("situations", ["id", "situation", "numero", "date", "echeance", "montant_ht", "cumul_ht", "avancement", "net_a_payer", "statut", "date_paiement", "reste"], rows)
 
 STO = {"PROCESSED": "Traitée", "DELIVERED": "Livrée", "PARTIALLY_DELIVERED": "Partiellement livrée", "DRAFT": "Brouillon",
        "TO_VALIDATE": "À valider", "PRICE_REQUEST": "Demande de prix", "REJECTED": "Refusée"}
@@ -93,7 +93,7 @@ for s in load("factures"):
             pay[dd] = pay.get(dd, 0) + float(x.get("amountPaidIncVAT") or 0) / ttc * ht
     ids = [str(l.get("orderId")) for l in (s.get("ordersSupplierInvoices") or []) if str(l.get("orderId")) in byid]
     if not ids:
-        sans.append({"d": d10(s.get("billingDate")), "f": (s.get("supplier") or {}).get("name", ""), "no": s.get("invoiceNumber") or s.get("name") or "",
+        sans.append({"id": s.get("id"), "d": d10(s.get("billingDate")), "f": (s.get("supplier") or {}).get("name", ""), "no": s.get("invoiceNumber") or s.get("name") or "",
                      "t": (s.get("type") or {}).get("name", ""), "m": round(ht, 2), "st": STI.get(s.get("status"), s.get("status"))})
         continue
     tot = sum(float(byid[i].get("amountExVAT") or 0) for i in ids) or 1
@@ -101,11 +101,11 @@ for s in load("factures"):
         part = ht * float(byid[i].get("amountExVAT") or 0) / tot if len(ids) > 1 else ht
         fact[i] = fact.get(i, 0) + part
         nums.setdefault(i, []).append(s.get("invoiceNumber") or "")
-rows = [{"n": str(o.get("orderNumber") or "").split(" ")[0], "d": d10(o.get("orderDate")), "f": (o.get("supplier") or {}).get("name", ""),
+rows = [{"id": o.get("id"), "n": str(o.get("orderNumber") or "").split(" ")[0], "d": d10(o.get("orderDate")), "f": (o.get("supplier") or {}).get("name", ""),
          "l": o.get("name") or "", "s": STO.get(o.get("status"), o.get("status")), "m": c(o.get("amountExVAT")),
          "fa": round(fact.get(str(o["id"]), 0), 2), "fn": ", ".join(x for x in nums.get(str(o["id"]), []) if x)} for o in cmds]
 rows.sort(key=lambda r: r["d"])
-write("commandes", ["n", "d", "f", "l", "s", "m", "fa", "fn"], rows)
+write("commandes", ["id", "n", "d", "f", "l", "s", "m", "fa", "fn"], rows)
 dep = {}
 for x in [x for x in sans if x["t"] == "DEPLACEMENT PRO"]:
     k = x["d"][:7]; dep.setdefault(k, []).append(x)

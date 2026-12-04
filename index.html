@@ -36,6 +36,7 @@ aside{position:sticky;background:var(--side);color:var(--sideink);display:flex;f
 .navl{flex:1;overflow-y:auto;padding:0 8px}
 .navq{margin:0 16px 8px;padding:7px 10px;border-radius:5px;border:1px solid #3d3832;background:#2b2723;color:#fff;font:inherit;font-size:13px;flex:none}.navq::placeholder{color:#958c82}
 [data-s][hidden]{display:none!important}
+a.glk{color:var(--acc,#2f5d8a);font-size:12px;font-weight:500;text-decoration:none;white-space:nowrap}a.glk:hover{text-decoration:underline}
 a.b{text-decoration:none;cursor:pointer}a.b:hover{filter:brightness(.92)}
 .docs a{display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--line,#e6e1da);color:inherit;text-decoration:none}.docs a:hover{background:rgba(0,0,0,.03)}.docs a span:first-child{flex:1;font-weight:600}.docs .sm{display:block;font-weight:400}
 .navl a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:5px;color:var(--sideink);text-decoration:none;margin-bottom:1px}
@@ -315,7 +316,7 @@ function calc(X) {
   const cmds = [];
   for (const o of commandes) {
     const s = S['cmd:' + o.n] || {}, cde = +o.m || 0, fa = +o.fa || 0, ff = num(s.far_force), p2 = num(s.part2_montant);
-    const base = {n: o.n, d: o.d, f: o.f, l: o.l, st: o.s, fn: o.fn, com: s.commentaire || '', ff, p2, f2: s.part2_famille || '', manFam: !!s.famille};
+    const base = {n: o.n, gid: o.id, d: o.d, f: o.f, l: o.l, st: o.s, fn: o.fn, com: s.commentaire || '', ff, p2, f2: s.part2_famille || '', manFam: !!s.famille};
     if (p2) {
       const fa2 = Math.min(p2, fa), c1 = cde - p2, fa1 = fa - fa2;
       cmds.push(Object.assign({}, base, {famille: s.famille || 'À classer', m: r2(c1), fa: r2(fa1), far: r2(ff !== null ? ff : Math.max(c1 - fa1, 0)), split: 1}));
@@ -330,7 +331,7 @@ function calc(X) {
     else if (/ABSOLU/i.test(fo)) fam = 'Frais divers (401 ABSOLU PLUS)';
     else if (/tz design/i.test(fo)) fam = 'Sous-traitance Etude (TZ Design)';
     else if (f.t === 'METALLERIE ATELIER TIB') fam = 'Divers à affecter';
-    return {d: f.d, f: fo, no: f.no, t: f.t, st: f.st, famille: fam, fa: r2(+f.m)};
+    return {d: f.d, gid: f.id, f: fo, no: f.no, t: f.t, st: f.st, famille: fam, fa: r2(+f.m)};
   });
   /* --- familles d'achat (feuille « Bilan Achat par famille ») --- */
   const famsDevis = []; for (const d of X.devis) if (d.famille && !famsDevis.includes(d.famille)) famsDevis.push(d.famille);
@@ -440,6 +441,8 @@ $('#addch').addEventListener('click', () => drawerChantier(null));
 const incomplet = (X) => !(X.devis || []).length || !(X.pointages || []).length;
 const INC_TIP = 'Devis ou heures non saisis : la marge ne compte que les achats Graneet, elle est donc surestimée.';
 const badgesManque = (md, mh, id) => (md ? ` <a class="b warn" href="#/c/${id}/devis" title="Aucune ligne de devis saisie : cliquer pour l'ajouter">Devis manquant</a>` : '') + (mh ? ` <a class="b warn" href="#/c/${id}/heures" title="Aucune heure pointée : cliquer pour les saisir ou importer la feuille d'heures">Heures manquantes</a>` : '');
+/* lien vers la fiche Graneet (le PDF s'ouvre là-bas, avec la connexion Graneet) */
+const gLien = (path, t) => path ? ` <a class="glk" href="https://app.graneet.fr${path}" target="_blank" rel="noopener" title="Ouvrir dans Graneet">${t || 'Graneet'} ↗</a>` : '';
 const badgeInc = (X) => badgesManque(!(X.devis || []).length, !(X.pointages || []).length, X.ch.id);
 /* résumé de l'accueil gardé dans le navigateur : affichage immédiat, puis actualisation en fond */
 const HK = 'suivi_accueil_v2';
@@ -570,7 +573,7 @@ function tSynthese(pane, X, R) {
     doc('facturation', 'Situations client', sits.length ? `${sits.length} situation${sits.length > 1 ? 's' : ''} · ${E0(sits.reduce((a, s) => a + (+s.montant_ht || 0), 0))}` : 'Aucune situation dans Graneet', sits.length ? ok('Graneet') : '<span class="b mut">Aucune</span>')
   ].join('');
   pane.innerHTML = `
-  <div class="card docs" style="margin-bottom:16px"><div class="hd"><h2>Documents de l'affaire</h2><span class="sub">Cliquez pour voir le détail</span></div>${docs}</div>
+  <div class="card docs" style="margin-bottom:16px"><div class="hd"><h2>Documents de l'affaire</h2><span class="sub">Cliquez pour voir le détail${gLien(X.ch.graneet_project_id && '/projects/' + X.ch.graneet_project_id + '/documents', 'Documents Graneet')}</span></div>${docs}</div>
   <div class="kpis">
     ${kpi('Marché client HT', E0(K.marche), 'Commande + avenants (Graneet)')}
     ${kpi('Facturé HT', E0(K.facture), `${P(K.avFact)} · reste à facturer ${E0(K.resteFact)}`)}
@@ -748,7 +751,7 @@ function drawerRae(r) {
 /* ---------- Commandes ---------- */
 let filt = {fam: '', st: '', q: '', chk: false};
 function tCommandes(pane, X, R) {
-  const rows = [...R.cmds.map((c) => Object.assign({k: 'c'}, c)), ...R.sans.map((s) => ({k: 's', n: '—', d: s.d, f: s.f, l: `${s.no}${s.t ? ' · ' + s.t : ''}`, st: s.st, famille: s.famille, m: null, fa: s.fa, far: 0, com: 'Facture sans commande'}))].sort((a, b) => (a.d || '') < (b.d || '') ? 1 : -1);
+  const rows = [...R.cmds.map((c) => Object.assign({k: 'c'}, c)), ...R.sans.map((s) => ({k: 's', n: '—', gid: s.gid, d: s.d, f: s.f, l: `${s.no}${s.t ? ' · ' + s.t : ''}`, st: s.st, famille: s.famille, m: null, fa: s.fa, far: 0, com: 'Facture sans commande'}))].sort((a, b) => (a.d || '') < (b.d || '') ? 1 : -1);
   const fams = [...new Set(rows.map((r) => r.famille))].sort((a, b) => a.localeCompare(b, 'fr'));
   const sts = [...new Set(rows.map((r) => r.st).filter(Boolean))].sort();
   pane.innerHTML = `<div class="card">
@@ -763,11 +766,11 @@ function tCommandes(pane, X, R) {
   const draw = () => {
     const ql = filt.q.trim().toLowerCase();
     const vis = rows.filter((r) => (!filt.fam || r.famille === filt.fam) && (!filt.st || r.st === filt.st) && (!filt.chk || r.famille === 'À classer' || (r.com && r.k === 'c')) && (!ql || [r.n, r.f, r.l, r.fn, r.famille, r.com].join(' ').toLowerCase().includes(ql)));
-    $('#ctb').innerHTML = vis.map((r) => `<tr class="${r.k === 'c' ? 'click' : ''}" ${r.k === 'c' ? `data-n="${esc(r.n)}"` : ''}><td class="l"><b>${esc(r.n)}</b>${r.split ? ' <span class="b man">ventilée</span>' : ''}<span class="sm">${D(r.d)}</span></td><td class="l w" style="min-width:220px"><b style="font-weight:500">${esc(r.f)}</b><span class="sm">${esc(r.l)}</span></td><td class="l">${stB(r.st)}</td>
+    $('#ctb').innerHTML = vis.map((r) => `<tr class="${r.k === 'c' ? 'click' : ''}" ${r.k === 'c' ? `data-n="${esc(r.n)}"` : ''}><td class="l"><b>${esc(r.n)}</b>${r.split ? ' <span class="b man">ventilée</span>' : ''}<span class="sm">${D(r.d)}${gLien(r.gid && (r.k === 'c' ? '/purchases/orders/' : '/purchases/supplier-invoices/') + r.gid, r.k === 'c' ? 'Commande' : 'Facture')}</span></td><td class="l w" style="min-width:220px"><b style="font-weight:500">${esc(r.f)}</b><span class="sm">${esc(r.l)}</span></td><td class="l">${stB(r.st)}</td>
       <td class="l" style="white-space:normal;min-width:150px;max-width:210px">${r.famille === 'À classer' ? '<span class="b bad">À classer</span>' : r.manFam ? `<span class="man">${esc(r.famille)}</span>` : esc(r.famille)}</td><td>${r.m === null ? '—' : E(r.m)}</td><td>${E(r.fa)}</td><td>${r.ff !== null && r.ff !== undefined && r.split !== 2 ? `<span class="man">${E(r.far)}</span>` : E(r.far)}</td><td class="l ${r.k === 'c' && r.com ? 'man' : 'mut'}" style="white-space:normal;min-width:140px;max-width:220px;font-weight:${r.k === 'c' && r.com ? 500 : 400}">${esc(r.com)}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">Aucune ligne.</td></tr>';
     const s = (k) => vis.reduce((a, r) => a + (r[k] || 0), 0);
     $('#cft').innerHTML = `<tr class="tot"><td class="l" colspan="4">${vis.length} ligne${vis.length > 1 ? 's' : ''}</td><td>${E(s('m'))}</td><td>${E(s('fa'))}</td><td>${E(s('far'))}</td><td></td></tr>`;
-    $$('#ctb tr[data-n]').forEach((tr) => tr.addEventListener('click', () => drawerCmd(tr.dataset.n)));
+    $$('#ctb tr[data-n]').forEach((tr) => tr.addEventListener('click', (e) => { if (!e.target.closest('a')) drawerCmd(tr.dataset.n); }));
   };
   $('#ff').addEventListener('change', (e) => { filt.fam = e.target.value; draw(); });
   $('#fs').addEventListener('change', (e) => { filt.st = e.target.value; draw(); });
@@ -780,7 +783,7 @@ function drawerCmd(n) {
   const fams = [...R.famsDevis, ...R.famsHors];
   openDrawer(`<form id="fcmd" style="display:contents">${dhead('Commande ' + esc(n), esc(o.f) + ' · ' + D(o.d))}
   <div class="db">
-    <dl class="dl"><dt>Libellé</dt><dd>${esc(o.l)}</dd><dt>Statut Graneet</dt><dd>${esc(o.s)}</dd><dt>Montant HT</dt><dd>${E(o.m)}</dd><dt>Facturé HT</dt><dd>${E(o.fa)}</dd><dt>Factures</dt><dd>${esc(o.fn || '—')}</dd><dt>Reste à facturer calculé</dt><dd>${E(Math.max(o.m - o.fa, 0))}</dd></dl>
+    <dl class="dl"><dt>Libellé</dt><dd>${esc(o.l)}</dd><dt>Statut Graneet</dt><dd>${esc(o.s)}</dd><dt>Montant HT</dt><dd>${E(o.m)}</dd><dt>Facturé HT</dt><dd>${E(o.fa)}</dd><dt>Factures</dt><dd>${esc(o.fn || '—')}</dd><dt>Reste à facturer calculé</dt><dd>${E(Math.max(o.m - o.fa, 0))}</dd>${o.id ? `<dt>Graneet</dt><dd>${gLien('/purchases/orders/' + o.id, 'Ouvrir la commande')}</dd>` : ''}</dl>
     <label class="fld"><span>Famille</span><select class="in" name="famille"><option value="">À classer</option>${fams.map((f) => `<option${f === s.famille ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select></label>
     <label class="fld"><span>Reste à facturer forcé (€)</span><input class="in" name="far_force" type="number" step="0.01" value="${s.far_force ?? ''}" placeholder="Vide = calcul automatique"><small>Mettre 0 pour une commande en doublon ou soldée qui ne sera plus facturée.</small></label>
     <fieldset class="fld" style="border:1px solid var(--line);border-radius:var(--r);padding:12px"><legend style="font-size:12.5px;font-weight:600;padding:0 4px">Ventiler une partie sur une 2ᵉ famille (optionnel)</legend>
@@ -798,7 +801,7 @@ function tFacturation(pane, X, R) {
   const s = X.G.situations || [], today = new Date().toISOString().slice(0, 10), K = R.K;
   pane.innerHTML = `<div class="kpis">${kpi('Marché HT', E0(K.marche), '')}${kpi('Facturé HT', E0(K.facture), P(K.avFact) + ' du marché')}${kpi('Reste à facturer', E0(K.resteFact), '')}${kpi('Reste à encaisser', E0(K.resteEnc), 'RG ' + E0(K.rg))}</div>
   <div class="card"><div class="hd"><h2>Situations de travaux</h2><span class="sub">Graneet</span></div><div class="tw"><table><thead><tr><th class="l">Situation</th><th class="l">N° facture</th><th>Date</th><th>Échéance</th><th>Montant HT</th><th>Cumul HT</th><th>Avancement</th><th>Net à payer TTC</th><th class="l">Paiement</th><th>Payée le</th><th>Reste à encaisser</th></tr></thead>
-  <tbody>${s.map((x) => { const late = +x.reste > 0 && x.echeance && x.echeance < today; return `<tr><td class="l">${esc(x.situation)}</td><td class="l">${esc(x.numero)}</td><td>${D(x.date)}</td><td${late ? ' class="n"' : ''}>${D(x.echeance)}</td><td>${E(x.montant_ht)}</td><td>${E(x.cumul_ht)}</td><td>${P(x.avancement)}</td><td>${E(x.net_a_payer)}</td><td class="l"><span class="b ${x.statut === 'Payée' ? 'ok' : late ? 'bad' : 'warn'}">${esc(late ? 'En retard' : x.statut)}</span></td><td>${D(x.date_paiement)}</td><td>${E(x.reste)}</td></tr>`; }).join('') || '<tr><td colspan="11" class="empty">Aucune situation.</td></tr>'}
+  <tbody>${s.map((x) => { const late = +x.reste > 0 && x.echeance && x.echeance < today; return `<tr><td class="l">${esc(x.situation)}${gLien(x.id && X.ch.graneet_project_id && `/projects/${X.ch.graneet_project_id}/sales/statements/progress-statements/${x.id}`, 'Graneet')}</td><td class="l">${esc(x.numero)}</td><td>${D(x.date)}</td><td${late ? ' class="n"' : ''}>${D(x.echeance)}</td><td>${E(x.montant_ht)}</td><td>${E(x.cumul_ht)}</td><td>${P(x.avancement)}</td><td>${E(x.net_a_payer)}</td><td class="l"><span class="b ${x.statut === 'Payée' ? 'ok' : late ? 'bad' : 'warn'}">${esc(late ? 'En retard' : x.statut)}</span></td><td>${D(x.date_paiement)}</td><td>${E(x.reste)}</td></tr>`; }).join('') || '<tr><td colspan="11" class="empty">Aucune situation.</td></tr>'}
   <tr class="tot"><td class="l" colspan="4">Total</td><td>${E(K.facture)}</td><td></td><td></td><td>${E(s.reduce((a, x) => a + +x.net_a_payer, 0))}</td><td colspan="2"></td><td>${E(K.resteEnc)}</td></tr></tbody></table></div></div>`;
 }
 

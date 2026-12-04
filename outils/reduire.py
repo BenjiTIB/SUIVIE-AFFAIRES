@@ -10,7 +10,7 @@ CHAMPS = {
                  "cumulativeProgressPercentage", "totalOrderAmountExVAT", "totalSupplierInvoiceAmountExVAT"],
     "situations": ["id", "name", "invoiceNumber", "billingDate", "paymentDeadline", "status",
                    "totalToBePaidIncVAT", "remainingToBePaidIncVAT",
-                   {"progressStatement": ["nonCumulativeProgressAmountExVAT", "cumulativeProgressAmountExVAT",
+                   {"progressStatement": ["id", "nonCumulativeProgressAmountExVAT", "cumulativeProgressAmountExVAT",
                                           "cumulativeProgressPercentage"]},
                    {"payments": ["paidAt"]}],
     "commandes": ["id", "orderNumber", "orderDate", "name", "status", "amountExVAT", {"supplier": ["name"]}],
