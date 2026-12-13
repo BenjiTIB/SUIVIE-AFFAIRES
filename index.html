@@ -689,7 +689,8 @@ const DD = (() => {
     e.preventDefault(); return true; };
   pop.addEventListener('mousedown', (e) => { if (!e.target.closest('.ddq')) e.preventDefault(); });
   pop.addEventListener('click', (e) => { const d = e.target.closest('[data-i]'); if (!d) return; const f = choisir, o = L[+d.dataset.i], c = cible; fermer(); f(o); if (c && c.tagName === 'BUTTON') c.focus(); });
-  const dehors = (e) => { if (cible && !pop.contains(e.target) && e.target !== cible && !cible.contains(e.target)) fermer(); };
+  let downSur = null;
+  const dehors = (e) => { downSur = e.target; setTimeout(() => { downSur = null; }, 400); if (cible && !pop.contains(e.target) && e.target !== cible && !cible.contains(e.target)) fermer(); };
   document.addEventListener('pointerdown', dehors, true); document.addEventListener('touchstart', dehors, {capture: true, passive: true}); document.addEventListener('mousedown', dehors, true);
   document.addEventListener('focusin', (e) => { if (cible && !pop.contains(e.target) && e.target !== cible) fermer(); });
   addEventListener('hashchange', () => fermer()); addEventListener('blur', () => fermer());
@@ -699,7 +700,7 @@ const DD = (() => {
     const id = inp.getAttribute('list'); inp.dataset.dl = id; inp.removeAttribute('list'); inp.setAttribute('autocomplete', 'off'); inp.setAttribute('aria-autocomplete', 'list'); inp.setAttribute('aria-expanded', 'false');
     const opts = () => { const dl = document.getElementById(inp.dataset.dl); return dl ? [...dl.options].map((o) => ({l: o.value, s: o.label && o.label !== o.value ? o.label : '', v: o.value})) : []; };
     const go = () => { const O = opts(); if (!O.length) { if (cible === inp) fermer(); return; } if (cible !== inp) ouvrir(inp, O, (o) => { inp.value = o.v; inp._sil = true; inp.dispatchEvent(new Event('input', {bubbles: true})); inp.dispatchEvent(new Event('change', {bubbles: true})); inp._sil = false; }, false); liste(O, inp.value); };
-    inp.addEventListener('focus', go); inp.addEventListener('click', go); inp.addEventListener('input', () => { if (!inp._sil && (cible === inp || document.activeElement === inp)) go(); });
+    inp.addEventListener('focus', go); inp.addEventListener('click', () => { if (downSur && downSur !== inp) return; go(); }); inp.addEventListener('input', () => { if (!inp._sil && (cible === inp || document.activeElement === inp)) go(); });
     inp.addEventListener('keydown', (e) => { if (cible !== inp && e.key === 'ArrowDown') { go(); e.preventDefault(); return; } if (cible === inp) clavier(e); });
     inp.addEventListener('blur', () => setTimeout(() => { if (cible === inp && !pop.contains(document.activeElement)) fermer(); }, 120));
   };
