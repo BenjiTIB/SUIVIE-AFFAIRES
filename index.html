@@ -325,7 +325,7 @@ td.l .spk{margin-left:0}
  #htb td.af,#htb td:nth-child(7),#htb td:nth-child(8){grid-column:1/-1}
  #htb td.cl{grid-column:1/-1;color:var(--mut);font-size:12.5px;margin-top:-6px}
  #htb td:nth-child(n+3)::before{display:block;font-size:11px;color:var(--faint);font-weight:500;margin-bottom:2px}
- #htb td:nth-child(3)::before{content:'Marché HT'}#htb td:nth-child(4)::before{content:'Facturé'}#htb td:nth-child(5)::before{content:'Dépenses à date'}#htb td:nth-child(6)::before{content:'Prix de revient prév.'}#htb td:nth-child(7)::before{content:'Marge prévisionnelle'}#htb td:nth-child(8)::before{content:"Points d'attention"}
+ #htb td:nth-child(3)::before{content:'Marché HT'}#htb td:nth-child(4)::before{content:'Facturé'}#htb td:nth-child(5)::before{content:'Dépenses à date'}#htb td:nth-child(6)::before{content:'Prix de revient prévu'}#htb td:nth-child(7)::before{content:'Marge prévisionnelle'}#htb td:nth-child(8)::before{content:"Points d'attention"}
  #htb td[colspan]::before{content:none}
  #htb td.mg{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}#htb td.mg::before{width:100%}
  #htb .spk{margin-left:0}
@@ -388,6 +388,22 @@ html[data-theme=dark] .tnl a:hover{background:rgba(255,255,255,.06)}
 html[data-theme=dark] .tnl a.on{background:#22272c}
 @media(max-width:820px){.topnav{display:none}}
 @media print{.topnav{display:none!important}}
+/* ===== v7 : allègement ===== */
+.navl a .nm{display:block!important;-webkit-line-clamp:unset!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.navl a{padding-top:7px!important;padding-bottom:7px!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:1px;align-items:center}.navl a .rf{grid-column:1;grid-row:1;font-size:11px}.navl a .mg{grid-column:2;grid-row:1}.navl a .nm{grid-column:1/-1;grid-row:2}
+details.more{margin-top:12px}
+details.more>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--mut);padding:8px 14px;border-radius:99px;background:var(--panel);border:1px solid var(--line)}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:'+';font-size:15px;line-height:1}details.more[open]>summary::before{content:'–'}
+details.more>summary:hover{color:var(--ink)}details.more[open]>.kpis{margin-top:12px}
+.tsec+.tsec{margin-top:28px;padding-top:28px;border-top:1px dashed var(--line)}
+.hal{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--warnbg);color:var(--warn);border-radius:14px;padding:10px 12px 10px 16px;margin-bottom:16px;font-size:13.5px}.hal span{flex:1;min-width:200px}
+.pli>.hd{cursor:pointer;user-select:none}
+.pli>.hd h2::before{content:'';display:inline-block;width:7px;height:7px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin:0 12px 3px 2px;transition:transform .2s}
+.pli.ferme>.hd h2::before{transform:rotate(-45deg);margin-bottom:1px}
+.pli.ferme>:not(.hd){display:none}.pli.ferme>.hd{border-bottom:0}
+.pli>.hd:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;border-radius:var(--rc)}
+@media(max-width:820px){#htb td:nth-child(5)::before{content:'Marge prévisionnelle'}#htb td:nth-child(6)::before{content:"Points d'attention"}#htb td:nth-child(5),#htb td:nth-child(6){grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -606,10 +622,20 @@ function placerOnglet() {
 addEventListener('resize', () => { const T = $('.tabs', view), a = T && $('a.on', T), i = T && $('.tabind', T); if (a && i) { i.classList.remove('go'); i.style.transform = `translateX(${a.offsetLeft}px)`; i.style.width = a.offsetWidth + 'px'; } });
 new MutationObserver(() => {
   if (!animPending) return; const c = $('.content', view); if (!c) return; animPending = false;
-  placerOnglet(); if (RM) return;
+  placerOnglet(); if (cur.page === 'pilotage') plier(c); if (RM) return;
   c.classList.add('anim'); $$('tbody tr', c).slice(0, 30).forEach((tr, i) => tr.style.setProperty('--d', i * 25));
   $$('.kpi .v', c).forEach(defiler); setTimeout(() => c.classList.remove('anim'), 1800);
 }).observe(view, {childList: true});
+/* sections repliables du tableau de bord (état gardé dans le navigateur) */
+function plier(c) {
+  let st = {}; try { st = JSON.parse(localStorage.getItem('suivi_plis') || '{}'); } catch (e) {}
+  $$('.card', c).forEach((cd, i) => { const hd = $(':scope > .hd', cd), h = hd && $('h2', hd); if (!h || $('.fig', cd)) return; const k = h.textContent;
+    cd.classList.add('pli'); if (k in st ? st[k] : i > 2) cd.classList.add('ferme');
+    hd.setAttribute('role', 'button'); hd.tabIndex = 0; hd.setAttribute('aria-expanded', !cd.classList.contains('ferme'));
+    const tg = () => { const f = cd.classList.toggle('ferme'); hd.setAttribute('aria-expanded', !f); st[k] = f; try { localStorage.setItem('suivi_plis', JSON.stringify(st)); } catch (e) {} };
+    hd.addEventListener('click', (e) => { if (!e.target.closest('a,button,select,input')) tg(); });
+    hd.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tg(); } }); });
+}
 /* mode sombre */
 function theme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem('suivi_theme', t); } catch (e) {} $('#thm').setAttribute('aria-pressed', t === 'dark'); $('#thmv').textContent = t === 'dark' ? 'activé' : 'désactivé'; }
 theme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
@@ -620,7 +646,8 @@ let instEv = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); instEv = e; $('#inst').hidden = false; });
 $('#inst').addEventListener('click', async () => { if (!instEv) return; instEv.prompt(); await instEv.userChoice; instEv = null; $('#inst').hidden = true; });
 let cur = {id: null, tab: 'synthese'};
-const TABS = [['synthese', 'Synthèse'], ['bilan', 'Bilan'], ['achats', 'Achats'], ['commandes', 'Commandes'], ['facturation', 'Facturation'], ['tresorerie', 'Trésorerie'], ['heures', 'Heures'], ['raf', 'Reste à faire MO'], ['devis', 'Devis'], ['journal', 'Historique']];
+const TABS = [['synthese', 'Synthèse'], ['achats', 'Achats et commandes'], ['facturation', 'Facturation et trésorerie'], ['heures', 'Heures'], ['devis', 'Devis'], ['journal', 'Historique']];
+const ALIAS = {bilan: 'synthese', commandes: 'achats', tresorerie: 'facturation', raf: 'heures'};
 async function ensure(id) { if (!cache[id]) cache[id] = await loadChantier(id); return cache[id]; }
 async function route() {
   closeDrawer(true);
@@ -628,10 +655,10 @@ async function route() {
   const h = location.hash.replace(/^#\/?/, '').split('/');
   try { if (!LIST.length && HOME && HOME.list) { LIST = HOME.list; listVieille = true; } else if (!LIST.length) LIST = await q(db.from('chantiers').select('*').order('ref_code')); } catch (e) { view.innerHTML = `<div class="loading">Connexion à la base impossible : ${esc(e.message)}</div>`; return; }
   if (h[0] === 'c' && h[1]) {
-    const tab = TABS.some((t) => t[0] === h[2]) ? h[2] : 'synthese';
+    const tab = ALIAS[h[2]] || (TABS.some((t) => t[0] === h[2]) ? h[2] : 'synthese');
     if (!cache[h[1]]) view.innerHTML = SK('Chargement de l\'affaire…');
     try { await ensure(h[1]); } catch (e) { view.innerHTML = `<div class="loading">Affaire introuvable : ${esc(e.message)}</div>`; return; }
-    cur = {id: h[1], tab}; renderChantier(true);
+    cur = {id: h[1], tab, sec: ALIAS[h[2]] ? h[2] : null}; renderChantier(true);
   } else if (h[0] === 'heures') { cur = {id: null, page: 'heures'}; renderHeures(); }
   else if (h[0] === 'pilotage') { cur = {id: null, page: 'pilotage'}; renderNav(); await renderPilotage(); }
   else if (h[0] === 'pointer') { cur = {id: null, page: 'pointer'}; renderPointer(); }
@@ -694,15 +721,16 @@ function dessinerHome(res, vieux) {
   const s = (k) => act.reduce((a, [, R]) => a + R.K[k], 0);
   const tm = s('marche'), tmg = s('marge'), nInc = act.filter(([, R]) => R.inc).length, OBJ = 0.15;
   const FL = [['cours', 'En cours', ([c, R]) => R && c.actif !== false], ['surv', 'À surveiller', ([c, R]) => R && c.actif !== false && !R.inc && (R.K.marge < 0 || R.K.mpct < OBJ || R.bad)], ['inc', 'À compléter', ([c, R]) => R && c.actif !== false && R.inc], ['arch', 'Archivées', ([c]) => c.actif === false], ['tout', 'Toutes', () => true]];
-  const COLS = [['ref', 'Affaire', 'l'], ['client', 'Client', 'l'], ['marche', 'Marché HT'], ['avFact', 'Facturé'], ['depenses', 'Dépenses à date'], ['pr', 'Prix de revient prév.'], ['mpct', 'Marge prévisionnelle'], ['nA', "Points d'attention", 'l']];
+  const COLS = [['ref', 'Affaire', 'l'], ['client', 'Client', 'l'], ['marche', 'Marché HT'], ['avFact', 'Facturé'], ['mpct', 'Marge prévisionnelle'], ['nA', "Points d'attention", 'l']];
   view.innerHTML = `<div class="top"><div class="crumb">Groupe TIB, TIB Interior</div><div class="th"><h1>Affaires<div class="meta">${act.length} en cours. Données Graneet relues chaque matin vers 7 h 45${vieux ? ', actualisation en cours…' : '.'}</div></h1><button class="btn" type="button" id="addch2">Nouvelle affaire</button></div><div style="height:16px"></div></div>
   <div class="content${anim ? ' fadein' : ''}">
     <div class="kpis">
       ${kpi('Marché total HT', E0(tm), 'Somme des marchés Graneet')}
       ${kpi('Facturé HT', E0(s('facture')), tm ? P(s('facture') / tm) + ' du marché' : '')}
       ${kpi('Prix de revient prévisionnel', E0(s('pr')), 'Dépenses + reste à faire')}
-      ${kpi('Marge prévisionnelle', E0(tmg), (tm ? P(tmg / tm) + ' du marché' : '') + (nInc ? `, ${nInc} affaire${nInc > 1 ? 's' : ''} à compléter` : ''), tmg < 0, true)}
+      ${kpi('Marge prévisionnelle', E0(tmg), tm ? P(tmg / tm) + ' du marché' : '', tmg < 0, true)}
     </div>
+    ${nInc ? `<div class="hal"><span><b>${nInc} affaire${nInc > 1 ? 's' : ''} à compléter</b> : devis ou heures non saisis, leur marge est donc surestimée.</span><button class="btn sec sm" type="button" id="goinc">Voir la liste</button></div>` : ''}
     <div class="card"><div class="bar"><div class="seg" role="group" aria-label="Filtrer les affaires">${FL.map(([k, l, f]) => `<button type="button" data-f="${k}" aria-pressed="${k === homeF}">${l}<span class="cnt">${rows.filter(f).length}</span></button>`).join('')}</div><span class="sp"></span><span class="leg"><span class="gauge ok"><i style="width:60%"></i></span>Marge prévue, le trait marque l'objectif de 15 %</span></div>
       <div class="tw"><table><thead><tr id="hth"></tr></thead><tbody id="htb"></tbody></table></div></div>
   </div>`;
@@ -711,10 +739,10 @@ function dessinerHome(res, vieux) {
     const f = (FL.find((x) => x[0] === homeF) || FL[0])[2];
     $('#hth').innerHTML = COLS.map(([k, l, al]) => `<th class="${al || ''}"${homeS.k === k ? ` aria-sort="${homeS.d > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" class="sortb" data-k="${k}">${l}${homeS.k === k ? (homeS.d > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('');
     const L = rows.filter(f).sort((a, b) => { const x = v(...a, homeS.k), y = v(...b, homeS.k); return (typeof x === 'string' ? x.localeCompare(y, 'fr', {numeric: true}) : x - y) * homeS.d; });
-    $('#htb').innerHTML = L.map(([c, R]) => { if (!R) return `<tr><td class="l" colspan="8">${esc(c.ref_code)} ${esc(c.nom)} : chargement impossible, rechargez la page.</td></tr>`;
+    $('#htb').innerHTML = L.map(([c, R]) => { if (!R) return `<tr><td class="l" colspan="6">${esc(c.ref_code)} ${esc(c.nom)} : chargement impossible, rechargez la page.</td></tr>`;
       const g = R.inc ? 'mut' : R.K.marge < 0 ? 'bad' : R.K.mpct < OBJ ? 'warn' : 'ok', w = R.K.marge < 0 ? 100 : Math.min(Math.max(R.K.mpct / 0.4, 0), 1) * 100;
       const manque = [R.md && `<a href="#/c/${c.id}/devis">devis</a>`, R.mh && `<a href="#/c/${c.id}/heures">heures</a>`].filter(Boolean).join(' et ');
-      return `<tr class="click" data-go="#/c/${c.id}/synthese" data-s="${cleS(c)}"><td class="l af"><a class="aff" href="#/c/${c.id}/synthese"><span class="rf">${esc(c.ref_code)}</span>${esc(c.nom)}</a>${c.actif === false ? ' <span class="b mut">Archivée</span>' : ''}${manque ? `<span class="sm">Manque ${manque} : marge surestimée</span>` : ''}</td><td class="l cl">${esc(c.client || '—')}</td><td>${E0(R.K.marche)}</td><td>${P(R.K.avFact)}${spark(R.sp)}</td><td>${E0(R.K.depenses)}</td><td>${E0(R.K.pr)}</td><td class="mg${R.inc ? ' inc' : ''}"${R.inc ? ` title="${INC_TIP}"` : ''}><b${R.inc ? '' : sgn(R.K.marge)}>${E0(R.K.marge)}</b><div class="mgg"><span class="gauge ${g}"><i style="width:${w}%"></i></span><span${R.inc ? '' : sgn(R.K.mpct)}>${P(R.K.mpct)}</span></div></td><td class="l">${R.nA ? `<span class="b ${R.bad ? 'bad' : 'warn'}">${R.nA} point${R.nA > 1 ? 's' : ''}</span>` : '<span class="b ok">RAS</span>'}<span class="sm">Graneet : ${c.derniere_synchro ? D(c.derniere_synchro) : 'jamais lu'}</span></td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">Aucune affaire dans ce filtre.</td></tr>';
+      return `<tr class="click" data-go="#/c/${c.id}/synthese" data-s="${cleS(c)}"><td class="l af"><a class="aff" href="#/c/${c.id}/synthese"><span class="rf">${esc(c.ref_code)}</span>${esc(c.nom)}</a>${c.actif === false ? ' <span class="b mut">Archivée</span>' : ''}</td><td class="l cl">${esc(c.client || '—')}</td><td>${E0(R.K.marche)}</td><td>${P(R.K.avFact)}${spark(R.sp)}</td><td class="mg${R.inc ? ' inc' : ''}"title="${R.inc ? INC_TIP + ' ' : ''}Dépenses à date : ${E0(R.K.depenses)}. Prix de revient prévu : ${E0(R.K.pr)}."><b${R.inc ? '' : sgn(R.K.marge)}>${E0(R.K.marge)}</b><div class="mgg"><span class="gauge ${g}"><i style="width:${w}%"></i></span><span${R.inc ? '' : sgn(R.K.mpct)}>${P(R.K.mpct)}</span></div></td><td class="l">${R.nA ? `<span class="b ${R.bad ? 'bad' : 'warn'}">${R.nA} point${R.nA > 1 ? 's' : ''}</span>` : '<span class="b ok">RAS</span>'}<span class="sm">Graneet : ${c.derniere_synchro ? D(c.derniere_synchro) : 'jamais lu'}</span></td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">Aucune affaire dans ce filtre.</td></tr>';
     $$('tr[data-go]', view).forEach((tr) => tr.addEventListener('click', (e) => { if (!e.target.closest('a')) location.hash = tr.dataset.go; }));
     $$('.sortb', view).forEach((b) => b.addEventListener('click', () => { const k = b.dataset.k; homeS = homeS.k === k ? {k, d: -homeS.d} : {k, d: ['ref', 'client'].includes(k) ? 1 : -1}; draw(); }));
     filtrer();
@@ -722,6 +750,7 @@ function dessinerHome(res, vieux) {
   $$('[data-f]', view).forEach((b) => b.addEventListener('click', () => { homeF = b.dataset.f; try { localStorage.setItem('suivi_hf', homeF); } catch (e) {} $$('[data-f]', view).forEach((x) => x.setAttribute('aria-pressed', x === b)); draw(); }));
   draw();
   $('#addch2').addEventListener('click', () => drawerChantier(null));
+  const gi = $('#goinc'); if (gi) gi.addEventListener('click', () => { const b = $('[data-f="inc"]', view); if (b) { b.click(); b.scrollIntoView({block: 'center', behavior: RM ? 'auto' : 'smooth'}); } });
 }
 function kpi(l, v, f, neg, hl, tip) { return `<div class="kpi${hl ? ' hl' : ''}"><span class="l">${l}</span><span class="v${neg ? ' n' : ''}">${v}</span><span class="f">${f || ''}</span></div>`; }
 
@@ -729,7 +758,7 @@ function kpi(l, v, f, neg, hl, tip) { return `<div class="kpi${hl ? ' hl' : ''}"
 function renderChantier(anim) {
   const X = cache[cur.id], R = calc(X), c = X.ch;
   const old = X.ext && (Date.now() - Date.parse(X.ext)) > 36 * 3600e3;
-  const nb = {synthese: R.alerts.length, commandes: R.cmds.filter((x) => x.famille === 'À classer').length};
+  const nb = {synthese: R.alerts.length, achats: R.cmds.filter((x) => x.famille === 'À classer').length};
   view.innerHTML = `<div class="top"><div class="crumb"><a href="#/">Affaires</a> / ${esc(c.ref_code)}</div>
     <div class="th"><h1><span class="plaque">${esc(c.ref_code)}</span>${esc(c.nom)}<div class="meta">${esc(c.client || 'Client non renseigné')}${c.adresse ? ', ' + esc(c.adresse) : ''}${c.societe ? ' (' + esc(c.societe) + ')' : ''}${badgeInc(X)}</div></h1>
       <span class="sync" title="Dernière lecture des données Graneet"><i class="${old ? 'old' : ''}"></i>Graneet : ${X.ext ? new Date(X.ext).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'}) : 'jamais'}</span>
@@ -741,7 +770,10 @@ function renderChantier(anim) {
   $('#xls').addEventListener('click', () => exportExcel(X, R));
   $('#pdf').addEventListener('click', () => print());
   const pane = $('#pane');
-  ({synthese: tSynthese, bilan: tBilan, achats: tAchats, commandes: tCommandes, facturation: tFacturation, tresorerie: tTreso, heures: tHeures, raf: tRaf, devis: tDevis, journal: tJournal})[cur.tab](pane, X, R);
+  const PARTS = {synthese: [['synthese', tSynthese], ['bilan', tBilan]], achats: [['achats', tAchats], ['commandes', tCommandes]], facturation: [['facturation', tFacturation], ['tresorerie', tTreso]], heures: [['heures', tHeures], ['raf', tRaf]], devis: [['devis', tDevis]], journal: [['journal', tJournal]]}[cur.tab];
+  pane.innerHTML = PARTS.map(([k]) => `<section class="tsec" id="sec-${k}"></section>`).join('');
+  PARTS.forEach(([k, f]) => f($('#sec-' + k), X, R));
+  if (cur.sec) { const s = $('#sec-' + cur.sec); cur.sec = null; if (s) setTimeout(() => s.scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'start'}), 60); }
 }
 const rerender = () => { const y = scrollY; renderChantier(false); renderNav(); scrollTo(0, y); };
 async function apresSaisie() { await majMarge(cur.id); toast('Enregistré'); rerender(); }
@@ -816,17 +848,19 @@ function tSynthese(pane, X, R) {
     doc('facturation', 'Situations client', sits.length ? `${sits.length} situation${sits.length > 1 ? 's' : ''} · ${E0(sits.reduce((a, s) => a + (+s.montant_ht || 0), 0))}` : 'Aucune situation dans Graneet', sits.length ? ok('Graneet') : '<span class="b mut">Aucune</span>')
   ].join('');
   pane.innerHTML = `
-  <div class="card docs" style="margin-bottom:16px"><div class="hd"><h2>Documents de l'affaire</h2><span class="sub">Cliquez pour voir le détail${gLien(X.ch.graneet_project_id && '/projects/' + X.ch.graneet_project_id + '/documents', 'Documents Graneet')}</span></div>${docs}</div>
   <div class="kpis">
     ${kpi('Marché client HT', E0(K.marche), 'Commande + avenants (Graneet)')}
     ${kpi('Facturé HT', E0(K.facture), `${P(K.avFact)} · reste à facturer ${E0(K.resteFact)}`)}
     ${kpi('Prix de revient final prévu', E0(K.pr), '= dépenses à date + reste à faire')}
     ${kpi('Marge prévisionnelle', E0(K.marge), `${P(K.mpct)} · = marché – prix de revient`, K.marge < 0, true)}
-    ${kpi('Dépenses à ce jour', E0(K.depenses), "MO pointée + factures fournisseurs")}
-    ${kpi('Reste à faire', E0(K.reste), "Cdes non facturées + à engager + MO restante")}
-    ${kpi('Encaissé client', E0(K.encaisse), `Reste à encaisser ${E0(K.resteEnc)}`)}
-    ${kpi('Retenue de garantie', E0(K.rg), 'Situations HT – net à payer')}
   </div>
+  <details class="more"><summary>Plus de chiffres : dépenses, reste à faire, encaissements, retenue de garantie</summary><div class="kpis">
+    ${kpi('Dépenses à date', E0(K.depenses), "MO pointée + factures fournisseurs")}
+    ${kpi('Reste à faire', E0(K.reste), "Commandes non facturées + à engager + MO restante")}
+    ${kpi('Encaissé du client', E0(K.encaisse), `Reste à encaisser ${E0(K.resteEnc)}`)}
+    ${kpi('Retenue de garantie', E0(K.rg), 'Situations HT – net à payer')}
+  </div></details>
+  <div class="card docs" style="margin:16px 0"><div class="hd"><h2>Documents de l'affaire</h2><span class="sub">Cliquez pour voir le détail${gLien(X.ch.graneet_project_id && '/projects/' + X.ch.graneet_project_id + '/documents', 'Documents Graneet')}</span></div>${docs}</div>
   <div class="g32">
     <div class="card"><div class="hd"><h2>Marge prévisionnelle dans le temps</h2><span class="sub">Un point par jour (mise à jour du matin et saisies)</span></div><div class="bd"><div class="fig" id="fmarge"></div></div></div>
     <div class="card"><div class="hd"><h2>Points d'attention</h2><span class="b ${R.alerts.length ? 'warn' : 'ok'}">${R.alerts.length || 'RAS'}</span></div>
@@ -1278,7 +1312,7 @@ async function renderRapport(mo) {
     <div class="kpis">${kpi('Facturé aux clients', E0(S('fm')), 'Situations émises dans le mois (HT)', false, true)}${kpi('Encaissé', E0(S('enc')), 'Situations payées dans le mois (TTC)')}${kpi('Payé aux fournisseurs', E0(S('pay')), 'Règlements du mois')}${kpi('Heures pointées', H(S('hrs')), 'Coût ' + E0(S('moc')))}</div>
     <h2 class="rh">Portefeuille en cours</h2>
     <div class="kpis">${kpi('Marché total', E0(tm), act.length + ' affaires en cours')}${kpi('Facturé cumulé', E0(sK('facture')), tm ? P(sK('facture') / tm) + ' du marché' : '')}${kpi('Reste à facturer', E0(sK('resteFact')), '')}${kpi('Marge prévisionnelle', E0(sK('marge')), tm ? P(sK('marge') / tm) + ' du marché' : '', sK('marge') < 0)}</div>
-    <div class="card"><div class="hd"><h2>Affaires actives en ${lib}</h2><span class="sub">${vu.length} affaire${vu.length > 1 ? 's' : ''} avec de l'activité</span></div><div class="tw"><table><thead><tr><th class="l">Affaire</th><th class="l">Client</th><th>Facturé</th><th>Encaissé</th><th>Payé fourn.</th><th>Heures</th><th>Facturé cumulé</th><th>Marge prév.</th></tr></thead><tbody>${vu.map((r) => `<tr><td class="l">${lienAff(r.c)}</td><td class="l">${esc(r.c.client || '—')}</td><td>${E0(r.fm)}</td><td>${E0(r.enc)}</td><td>${E0(r.pay)}</td><td>${r.hrs ? H(r.hrs) : '—'}</td><td>${P(r.R.K.avFact)}</td><td><span${incomplet(r.X) ? '' : sgn(r.R.K.mpct)}>${P(r.R.K.mpct)}</span>${incomplet(r.X) ? '<span class="sm">à compléter</span>' : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">Aucune activité ce mois-ci.</td></tr>'}</tbody></table></div></div>
+    <div class="card"><div class="hd"><h2>Affaires actives en ${lib}</h2><span class="sub">${vu.length} affaire${vu.length > 1 ? 's' : ''} avec de l'activité</span></div><div class="tw"><table><thead><tr><th class="l">Affaire</th><th class="l">Client</th><th>Facturé</th><th>Encaissé</th><th>Payé fournisseurs</th><th>Heures</th><th>Facturé cumulé</th><th>Marge prévue</th></tr></thead><tbody>${vu.map((r) => `<tr><td class="l">${lienAff(r.c)}</td><td class="l">${esc(r.c.client || '—')}</td><td>${E0(r.fm)}</td><td>${E0(r.enc)}</td><td>${E0(r.pay)}</td><td>${r.hrs ? H(r.hrs) : '—'}</td><td>${P(r.R.K.avFact)}</td><td><span${incomplet(r.X) ? '' : sgn(r.R.K.mpct)}>${P(r.R.K.mpct)}</span>${incomplet(r.X) ? '<span class="sm">à compléter</span>' : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">Aucune activité ce mois-ci.</td></tr>'}</tbody></table></div></div>
     <div class="g2">
       <div class="card"><div class="hd"><h2>Affaires à surveiller</h2><span class="sub">Marge prévue sous 15 %</span></div><div class="tw"><table><tbody>${surv.map((r) => `<tr><td class="l">${lienAff(r.c)}</td><td><b${sgn(r.R.K.marge)}>${E0(r.R.K.marge)}</b></td><td><span${sgn(r.R.K.mpct)}>${P(r.R.K.mpct)}</span></td></tr>`).join('') || '<tr><td class="empty">Aucune affaire sous l\'objectif.</td></tr>'}</tbody></table></div></div>
       <div class="card"><div class="hd"><h2>Retards de paiement clients</h2><span class="sub">${E0(late.reduce((a, x) => a + +x.s.reste, 0))} échus (TTC)</span></div><div class="tw"><table><tbody>${late.slice(0, 12).map((x) => `<tr><td class="l">${lienAff(x.c)}<span class="sm">${esc(x.c.client || '')} · ${esc(x.s.numero || '')}</span></td><td>${D(x.s.echeance)}</td><td><b>${E0(+x.s.reste)}</b></td></tr>`).join('') || '<tr><td class="empty">Aucun retard.</td></tr>'}</tbody></table></div></div>
@@ -1370,7 +1404,7 @@ async function renderPilotage() {
     ${tresoPrev(A)}
     <div class="g2">
       <div class="card"><div class="hd"><h2>Évolution de la marge du portefeuille</h2><span class="sub">Somme des marges prévisionnelles, jour par jour</span></div><div class="bd"><div class="fig" id="pmarge"></div></div></div>
-      <div class="card"><div class="hd"><h2>Affaires à surveiller</h2><span class="sub">Les 5 marges les plus faibles</span></div><div class="tw"><table><thead><tr><th class="l">Affaire</th><th>Marge prév.</th><th>Marge %</th><th class="l">Points</th></tr></thead><tbody>${risque.map(([c, X, R]) => `<tr><td class="l">${lienAff(c)}${incomplet(X) ? ` <span class="b warn" title="${INC_TIP}">incomplète</span>` : ''}</td><td${sgn(R.K.marge)}><b>${E0(R.K.marge)}</b></td><td${sgn(R.K.mpct)}>${P(R.K.mpct)}</td><td class="l">${R.alerts.length ? `<span class="b ${R.alerts.some((a) => a[0] === 'bad') ? 'bad' : 'warn'}">${R.alerts.length} ${pl(R.alerts.length, 'point')}</span>` : '<span class="b ok">RAS</span>'}</td></tr>`).join('')}</tbody></table></div></div>
+      <div class="card"><div class="hd"><h2>Affaires à surveiller</h2><span class="sub">Les 5 marges les plus faibles</span></div><div class="tw"><table><thead><tr><th class="l">Affaire</th><th>Marge prévue</th><th>Marge %</th><th class="l">Points</th></tr></thead><tbody>${risque.map(([c, X, R]) => `<tr><td class="l">${lienAff(c)}${incomplet(X) ? ` <span class="b warn" title="${INC_TIP}">incomplète</span>` : ''}</td><td${sgn(R.K.marge)}><b>${E0(R.K.marge)}</b></td><td${sgn(R.K.mpct)}>${P(R.K.mpct)}</td><td class="l">${R.alerts.length ? `<span class="b ${R.alerts.some((a) => a[0] === 'bad') ? 'bad' : 'warn'}">${R.alerts.length} ${pl(R.alerts.length, 'point')}</span>` : '<span class="b ok">RAS</span>'}</td></tr>`).join('')}</tbody></table></div></div>
     </div>
     <div class="card"><div class="hd"><h2>Retards de paiement clients</h2><span class="sub">${Object.entries(parCli).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)} : ${E0(v)}`).join(' · ') || 'Aucun retard'}</span></div>
       <div class="tw tall"><table><thead><tr><th class="l">Affaire</th><th class="l">Client</th><th class="l">Situation</th><th>Échéance</th><th>Retard</th><th>Reste dû TTC</th><th class="l">Relancer</th></tr></thead><tbody>${late.map(({c, s, j}) => `<tr><td class="l">${lienAff(c, 'facturation')}</td><td class="l">${esc(c.client || '—')}</td><td class="l">${esc(s.situation || '')}<span class="sm">${esc(s.numero || '')}</span></td><td>${D(s.echeance)}</td><td class="n"><b>${j} j</b></td><td><b>${E0(+s.reste)}</b></td><td class="l">${lienSit(c, s) || '—'}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Aucune situation en retard.</td></tr>'}</tbody></table></div></div>
