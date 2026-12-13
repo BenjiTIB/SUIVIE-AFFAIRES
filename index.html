@@ -347,6 +347,17 @@ html[data-theme=dark] :is(td,tr){border-color:var(--line2)}
 html[data-theme=dark] tr.click:hover td{background:#1c2025}
 html[data-theme=dark] input.cell.zero,html[data-theme=dark] input.cell:focus{background:#1d2126}
 html[data-theme=dark] .scrim{background:rgba(0,0,0,.55)}html[data-theme=dark] :is(.gauge,.prog){background:#2c3238!important}
+/* barres de défilement fines et arrondies */
+*{scrollbar-width:thin;scrollbar-color:#c3c9ce transparent}
+aside *{scrollbar-color:#3a4047 transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#c3c9ce;border-radius:99px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background-color:#9aa2a9}
+::-webkit-scrollbar-button,::-webkit-scrollbar-corner{display:none;background:transparent}
+aside ::-webkit-scrollbar-thumb{background-color:#3a4047}aside ::-webkit-scrollbar-thumb:hover{background-color:#565e66}
+html[data-theme=dark] *{scrollbar-color:#3a4047 transparent}
+html[data-theme=dark] ::-webkit-scrollbar-thumb{background-color:#3a4047}html[data-theme=dark] ::-webkit-scrollbar-thumb:hover{background-color:#565e66}
 </style>
 </head>
 <body>
