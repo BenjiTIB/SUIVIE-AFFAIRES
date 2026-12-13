@@ -418,6 +418,28 @@ details.more>summary:hover{color:var(--ink)}details.more[open]>.kpis{margin-top:
 .lbox{position:fixed;inset:0;z-index:60;background:rgba(10,12,14,.88);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
 .lbox img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.5)}.lbox .tbtn{position:absolute;top:16px;right:16px;font-size:22px}
 @media(max-width:820px){.fgrid{grid-template-columns:1fr}.cover{height:110px;border-radius:16px}.phg{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+/* ===== v9 : listes déroulantes du site ===== */
+select[data-dd]{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important;margin:0!important;padding:0!important;border:0!important}
+.ddb{display:inline-flex!important;align-items:center;justify-content:space-between;gap:10px;text-align:left;cursor:pointer;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;height:34px;padding:0 12px;min-width:0;font-size:13.5px}
+.ddb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ddb::after{content:'';flex:none;width:6px;height:6px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);opacity:.55;transition:transform .15s}
+.ddb[aria-expanded=true]{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc2)}.ddb[aria-expanded=true]::after{transform:rotate(-135deg) translate(-1px,-1px)}
+.ddb:hover{border-color:var(--mut)}.ddb:focus-visible{outline:2px solid var(--acc);outline-offset:1px}.ddb:disabled{opacity:.5;cursor:default}
+.ptr .ddb{height:46px;font-size:16px;border-radius:12px}
+.mobnav .ddb{flex:1;height:40px;border:0;border-radius:12px;background:#23272b;color:#fff;font-weight:600}
+.dd{position:fixed;z-index:80;max-height:min(340px,55vh);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 44px rgba(22,24,27,.2),0 2px 6px rgba(22,24,27,.06);padding:6px;max-width:min(520px,calc(100vw - 16px));color:var(--ink)}
+.dd:not([hidden]){animation:ddin .14s ease-out}
+@keyframes ddin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.ddl{overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.ddo{padding:8px 11px;border-radius:9px;font-size:13.5px;cursor:pointer;display:block;line-height:1.35}
+.ddo small{display:block;color:var(--mut);font-size:11.5px}
+.ddo.act{background:var(--acc2)}.ddo.sel{font-weight:650;color:var(--acc)}
+.ddr{display:inline-block;min-width:48px;margin-right:8px;color:var(--mut);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.ddv{padding:10px 12px;color:var(--mut);font-size:13px}
+.ddq{flex:none;height:36px;border:1px solid var(--line);border-radius:10px;padding:0 10px;margin-bottom:6px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;outline:none}.ddq:focus{border-color:var(--acc)}
+html[data-theme=dark] .dd{box-shadow:0 14px 44px rgba(0,0,0,.55)}
+@media(max-width:820px){.ddo{padding:11px 12px;font-size:15px}.ddq{height:42px;font-size:16px}}
+@media(prefers-reduced-motion:reduce){.dd:not([hidden]){animation:none}}
 </style>
 </head>
 <body>
@@ -640,6 +662,66 @@ new MutationObserver(() => {
   c.classList.add('anim'); $$('tbody tr', c).slice(0, 30).forEach((tr, i) => tr.style.setProperty('--d', i * 25));
   $$('.kpi .v', c).forEach(defiler); setTimeout(() => c.classList.remove('anim'), 1800);
 }).observe(view, {childList: true});
+/* listes déroulantes aux couleurs du site : remplacent celles du navigateur (champs à suggestions et menus) */
+const DD = (() => {
+  const pop = document.createElement('div'); pop.className = 'dd'; pop.setAttribute('role', 'listbox'); pop.hidden = true; document.body.append(pop);
+  let cible = null, L = [], act = -1, choisir = null, q = null;
+  const lib = (s) => { const m = String(s).match(/^(\S{2,8}) · (.+)$/); return m ? `<span class="ddr">${esc(m[1])}</span>${esc(m[2])}` : esc(s); };
+  const place = () => { if (!cible) return; const r = cible.getBoundingClientRect(), h = pop.offsetHeight, bas = innerHeight - r.bottom - 8;
+    pop.style.minWidth = Math.max(r.width, 200) + 'px'; pop.style.left = Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8)) + 'px';
+    if (bas < h && r.top > bas) { pop.style.top = Math.max(8, r.top - h - 6) + 'px'; } else pop.style.top = (r.bottom + 6) + 'px'; };
+  const fermer = () => { pop.hidden = true; if (cible) cible.setAttribute('aria-expanded', 'false'); cible = null; q = null; };
+  const surligner = () => { $$('.ddo', pop).forEach((e, i) => e.classList.toggle('act', i === act)); const a = $('.ddo.act', pop); if (a) a.scrollIntoView({block: 'nearest'}); };
+  const liste = (opts, filtre) => {
+    const w = String(filtre || '').split(/\s+/).map(nrm).filter(Boolean), V = opts.filter((o) => !w.length || w.every((x) => nrm(o.l + ' ' + (o.s || '')).includes(x))).slice(0, 300);
+    L = V; act = Math.max(0, V.findIndex((o) => o.sel));
+    $('.ddl', pop).innerHTML = V.map((o, i) => `<div class="ddo${o.sel ? ' sel' : ''}" role="option" aria-selected="${!!o.sel}" data-i="${i}">${lib(o.l)}${o.s ? `<small>${esc(o.s)}</small>` : ''}</div>`).join('') || '<div class="ddv">Aucun résultat</div>';
+    surligner(); place(); };
+  const ouvrir = (el, opts, fn, recherche) => {
+    cible = el; choisir = fn; el.setAttribute('aria-expanded', 'true');
+    pop.innerHTML = (recherche ? '<input class="ddq" type="search" placeholder="Rechercher…" aria-label="Rechercher dans la liste">' : '') + '<div class="ddl"></div>';
+    pop.hidden = false; q = $('.ddq', pop); pop._opts = opts; liste(opts, '');
+    if (q) { q.addEventListener('input', () => liste(opts, q.value)); q.addEventListener('keydown', clavier); setTimeout(() => q.focus(), 0); } };
+  const clavier = (e) => { if (pop.hidden) return false;
+    if (e.key === 'ArrowDown') { act = Math.min(L.length - 1, act + 1); surligner(); } else if (e.key === 'ArrowUp') { act = Math.max(0, act - 1); surligner(); }
+    else if (e.key === 'Enter') { if (L[act]) { const f = choisir, o = L[act], c = cible; fermer(); f(o); if (c && c.tagName === 'BUTTON') c.focus(); } else return false; }
+    else if (e.key === 'Escape') { const c = cible; fermer(); if (c) c.focus(); } else if (e.key === 'Tab') { fermer(); return false; } else return false;
+    e.preventDefault(); return true; };
+  pop.addEventListener('mousedown', (e) => { if (!e.target.closest('.ddq')) e.preventDefault(); });
+  pop.addEventListener('click', (e) => { const d = e.target.closest('[data-i]'); if (!d) return; const f = choisir, o = L[+d.dataset.i], c = cible; fermer(); f(o); if (c && c.tagName === 'BUTTON') c.focus(); });
+  document.addEventListener('mousedown', (e) => { if (cible && !pop.contains(e.target) && e.target !== cible && !(cible.contains && cible.contains(e.target))) fermer(); });
+  addEventListener('resize', place); addEventListener('scroll', (e) => { if (cible && !pop.contains(e.target)) place(); }, true);
+  /* champ avec suggestions (datalist) */
+  const champ = (inp) => {
+    const id = inp.getAttribute('list'); inp.dataset.dl = id; inp.removeAttribute('list'); inp.setAttribute('autocomplete', 'off'); inp.setAttribute('aria-autocomplete', 'list'); inp.setAttribute('aria-expanded', 'false');
+    const opts = () => { const dl = document.getElementById(inp.dataset.dl); return dl ? [...dl.options].map((o) => ({l: o.value, s: o.label && o.label !== o.value ? o.label : '', v: o.value})) : []; };
+    const go = () => { const O = opts(); if (!O.length) { if (cible === inp) fermer(); return; } if (cible !== inp) ouvrir(inp, O, (o) => { inp.value = o.v; inp.dispatchEvent(new Event('input', {bubbles: true})); inp.dispatchEvent(new Event('change', {bubbles: true})); }, false); liste(O, inp.value); };
+    inp.addEventListener('focus', go); inp.addEventListener('click', go); inp.addEventListener('input', () => { if (cible === inp || document.activeElement === inp) go(); });
+    inp.addEventListener('keydown', (e) => { if (cible !== inp && e.key === 'ArrowDown') { go(); e.preventDefault(); return; } if (cible === inp) clavier(e); });
+    inp.addEventListener('blur', () => setTimeout(() => { if (cible === inp && !pop.contains(document.activeElement)) fermer(); }, 120));
+  };
+  /* menu (select) */
+  const menu = (sel) => {
+    sel.dataset.dd = '1'; const b = document.createElement('button'); b.type = 'button'; b.className = (sel.className + ' ddb').trim(); b.style.cssText = sel.style.cssText;
+    b.setAttribute('aria-haspopup', 'listbox'); b.setAttribute('aria-expanded', 'false'); const lab = sel.getAttribute('aria-label') || (sel.closest('label') && $('span', sel.closest('label')) || {}).textContent; if (lab) b.setAttribute('aria-label', lab);
+    b.innerHTML = '<span></span>'; sel.after(b); sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
+    const maj = () => { const o = sel.selectedOptions[0]; b.firstChild.textContent = o ? o.text : ''; b.disabled = sel.disabled; };
+    const pv = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value'), pi = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'selectedIndex');
+    Object.defineProperty(sel, 'value', {get() { return pv.get.call(this); }, set(v) { pv.set.call(this, v); maj(); }, configurable: true});
+    Object.defineProperty(sel, 'selectedIndex', {get() { return pi.get.call(this); }, set(v) { pi.set.call(this, v); maj(); }, configurable: true});
+    new MutationObserver(maj).observe(sel, {childList: true, subtree: true, attributes: true}); sel.addEventListener('change', maj); maj();
+    const go = () => { if (cible === b) { fermer(); return; } const O = [...sel.options].filter((o) => !o.hidden).map((o) => ({l: o.text, v: o.value, sel: o.selected, dis: o.disabled})).filter((o) => !o.dis);
+      ouvrir(b, O, (o) => { if (sel.value === o.v) return; sel.value = o.v; sel.dispatchEvent(new Event('input', {bubbles: true})); sel.dispatchEvent(new Event('change', {bubbles: true})); }, O.length > 9); };
+    b.addEventListener('click', go);
+    b.addEventListener('keydown', (e) => { if (cible === b && clavier(e)) return; if (cible !== b && ['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) { e.preventDefault(); go(); } });
+    sel.addEventListener('focus', () => b.focus());
+  };
+  const ameliorer = (root) => { if (!root.querySelectorAll) return; if (root.matches && root.matches('input[list]')) champ(root); if (root.matches && root.matches('select:not([multiple]):not([size]):not([data-dd])')) menu(root);
+    $$('input[list]', root).forEach(champ); $$('select:not([multiple]):not([size]):not([data-dd])', root).forEach(menu); };
+  new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n !== pop && !pop.contains(n)) ameliorer(n); }).observe(document.body, {childList: true, subtree: true});
+  ameliorer(document.body);
+  return {fermer};
+})();
 /* sections repliables du tableau de bord (état gardé dans le navigateur) */
 function plier(c) {
   let st = {}; try { st = JSON.parse(localStorage.getItem('suivi_plis') || '{}'); } catch (e) {}
