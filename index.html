@@ -365,7 +365,7 @@ html[data-theme=dark] ::-webkit-scrollbar-thumb{background-color:#3a4047}html[da
 .chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:14px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;line-height:1.25;text-align:left;transition:background .15s,color .15s}
 .chip small{color:var(--mut);font-size:11.5px;font-weight:400;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}.chip[aria-pressed=true] small{color:inherit;opacity:.75}
-.ptr .bd{display:flex;flex-direction:column;gap:18px;max-width:620px}.ptr .fld{display:flex;flex-direction:column;gap:8px}
+.ptr .bd{display:flex;flex-direction:column;gap:18px;max-width:620px}.ptr .fld{display:flex;flex-direction:column;gap:8px}.ptr [hidden]{display:none!important}
 .ptr .in{height:46px;font-size:16px;border-radius:12px}
 .hstep{display:flex;align-items:center;gap:14px}.hstep output{font-size:32px;font-weight:700;min-width:110px;text-align:center;font-variation-settings:var(--narrow)}
 .hstep .btn{width:54px;height:54px;font-size:24px;border-radius:16px;padding:0}
@@ -1445,7 +1445,7 @@ function renderPointer() {
     if (a) { aff = a.dataset.a; $('#paff').value = ''; majRec(); }
     if (s) { h = Math.min(24, Math.max(0.5, h + +s.dataset.d)); perso = {}; majH(); }
     if (v) { h = +v.dataset.h; perso = {}; majH(); }
-    if (m) { multi = m.dataset.m === '1'; majMode(); }
+    if (m) { multi = m.dataset.m === '1'; perso = {}; $('#pday').value = multi ? lu : ajd; if (multi) $('#pfin').value = ve; majMode(); }
     if (js) { js.setAttribute('aria-pressed', js.getAttribute('aria-pressed') !== 'true'); majDet(); } });
   $('#pdet').addEventListener('change', (e) => { const i = e.target.closest('[data-pj]'); if (!i) return; const v = +String(i.value).replace(',', '.'); perso[i.dataset.pj] = v >= 0 && v <= 24 ? v : 0; majDet(); });
   $('#paff').addEventListener('change', (e) => { const c = trouve(e.target.value); if (c) { aff = c.id; majRec(); } });
