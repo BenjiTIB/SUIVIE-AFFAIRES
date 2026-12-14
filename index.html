@@ -760,9 +760,8 @@ async function route() {
     if (!cache[h[1]]) view.innerHTML = SK('Chargement de l\'affaire…');
     try { await ensure(h[1]); } catch (e) { view.innerHTML = `<div class="loading">Affaire introuvable : ${esc(e.message)}</div>`; return; }
     cur = {id: h[1], tab, sec: ALIAS[h[2]] ? h[2] : null}; renderChantier(true);
-  } else if (h[0] === 'heures') { cur = {id: null, page: 'heures'}; renderHeures(); }
+  } else if (h[0] === 'heures' || h[0] === 'pointer') { cur = {id: null, page: 'pointer'}; renderPointer(); }
   else if (h[0] === 'pilotage') { cur = {id: null, page: 'pilotage'}; renderNav(); await renderPilotage(); }
-  else if (h[0] === 'pointer') { cur = {id: null, page: 'pointer'}; renderPointer(); }
   else if (h[0] === 'rapport') { cur = {id: null, page: 'rapport'}; renderNav(); renderRapport(h[1]); }
   else if (h[0] === 'journal') { cur = {id: null, page: 'journal'}; renderNav(); renderJournalG(); }
   else if (h[0] === 'recherche') { cur = {id: null, page: 'recherche'}; renderRecherche(decodeURIComponent(h.slice(1).join('/'))); }
@@ -771,9 +770,9 @@ async function route() {
 }
 function renderNav() {
   const item = (c) => { const X = cache[c.id]; const K = X ? calc(X).K : (HOME && HOME.rows && (HOME.rows.find((r) => r.id === c.id) || {}).K); return `<a href="#/c/${c.id}/${cur.id === c.id ? cur.tab : 'synthese'}" class="${cur.id === c.id ? 'on' : ''}" data-s="${cleS(c)}" title="${esc(c.ref_code)} · ${esc(c.nom)}"><span class="rf">${esc(c.ref_code)}</span><span class="nm">${esc(c.nom)}</span>${K ? `<span class="mg${K.marge < 0 ? ' neg' : ''}">${P(K.mpct)}</span>` : ''}</a>`; };
-  $('#navtop').innerHTML = [['#/', 'Affaires', !cur.page], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/heures', "Feuille d'heures", cur.page === 'heures'], ['#/pointer', 'Pointage rapide', cur.page === 'pointer'], ['#/journal', 'Historique', cur.page === 'journal'], ['#/recherche', 'Recherche', cur.page === 'recherche']].map(([h, l, on]) => `<a href="${h}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${l}</a>`).join('');
+  $('#navtop').innerHTML = [['#/', 'Affaires', !cur.page], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/journal', 'Historique', cur.page === 'journal'], ['#/recherche', 'Recherche', cur.page === 'recherche']].map(([h, l, on]) => `<a href="${h}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${l}</a>`).join('');
   $('#nav').innerHTML = LIST.filter((c) => c.actif !== false).map(item).join('') || '<div style="padding:8px 10px;font-size:12.5px">Aucune affaire</div>';
-  $('#mobsel').innerHTML = `<option value="#/">Toutes les affaires</option><option value="#/pilotage"${cur.page === 'pilotage' ? ' selected' : ''}>Tableau de bord</option><option value="#/heures"${cur.page === 'heures' ? ' selected' : ''}>Feuille d'heures</option><option value="#/recherche"${cur.page === 'recherche' ? ' selected' : ''}>Recherche globale</option><option value="#/pointer"${cur.page === 'pointer' ? ' selected' : ''}>Pointage rapide</option><option value="#/rapport"${cur.page === 'rapport' ? ' selected' : ''}>Rapport mensuel</option><option value="#/journal"${cur.page === 'journal' ? ' selected' : ''}>Historique des modifications</option>` + LIST.map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
+  $('#mobsel').innerHTML = `<option value="#/">Toutes les affaires</option><option value="#/pilotage"${cur.page === 'pilotage' ? ' selected' : ''}>Tableau de bord</option><option value="#/recherche"${cur.page === 'recherche' ? ' selected' : ''}>Recherche globale</option><option value="#/pointer"${cur.page === 'pointer' ? ' selected' : ''}>Pointage des heures</option><option value="#/rapport"${cur.page === 'rapport' ? ' selected' : ''}>Rapport mensuel</option><option value="#/journal"${cur.page === 'journal' ? ' selected' : ''}>Historique des modifications</option>` + LIST.map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
   filtrer();
 }
 /* recherche d'affaire (n°, nom, client) : filtre le menu et le tableau d'accueil ; Entrée ouvre la 1re */
@@ -1242,16 +1241,12 @@ async function marquerDoublons(L) {
   const ex = new Set((await q(db.from('pointages').select('chantier_id,personne,poste,annee,semaine,heures').in('chantier_id', ids))).map(clePt));
   for (const o of L) if (!o.err && ex.has(clePt(o))) o.err = 'Déjà présent';
 }
-function renderHeures() {
-  view.innerHTML = `<div class="top"><div class="crumb">Groupe TIB, TIB Interior</div><div class="th"><h1>Feuille d'heures<div class="meta">Saisissez les heures de la semaine d'une personne, ou importez un fichier (Excel ou CSV) : elles sont comptées dans la marge de chaque affaire.</div></h1><button class="btn sec" type="button" id="hmod">Télécharger le modèle</button></div><div style="height:16px"></div></div>
-  <div class="content fadein">
-    <div id="hsaisie" style="display:flex;flex-direction:column;gap:24px"></div>
-    <div class="card"><div class="hd"><h2>Importer un fichier</h2></div>
+function importHeures(box) {
+  box.innerHTML = `    <details class="card"><summary class="hd" style="cursor:pointer"><h2>Importer un fichier (Excel ou CSV)</h2><span class="sub">Plusieurs personnes ou semaines d'un coup</span><button class="btn sec sm" type="button" id="hmod">Télécharger le modèle</button></summary>
       <div class="bd" style="display:flex;flex-direction:column;gap:10px"><input type="file" class="in" id="hfile" accept=".xlsx,.xls,.xlsm,.csv,.txt">
-      <p class="tfoot-note" style="margin:0">Colonnes : ${HCOLS.join(' · ')}. Une ligne par personne, affaire, poste et semaine (ou par jour avec une Date). Postes : ${POSTES_DEF.map((p) => `${p[0]} = ${p[1]}`).join(' · ')}. Les lignes déjà présentes ne sont pas réimportées.</p></div></div>
-    <div id="hprev"></div>
-  </div>`;
-  $('#hmod').addEventListener('click', () => {
+      <p class="tfoot-note" style="margin:0">Colonnes : ${HCOLS.join(' · ')}. Une ligne par personne, affaire, poste et semaine (ou par jour avec une Date). Postes : ${POSTES_DEF.map((p) => `${p[0]} = ${p[1]}`).join(' · ')}. Les lignes déjà présentes ne sont pas réimportées.</p></div></details>
+    <div id="hprev"></div>`;
+  $('#hmod').addEventListener('click', (e) => { e.preventDefault();
     const csv = '\uFEFF' + HCOLS.join(';') + '\n' + ['22023', 'VILLEJUIF IGR GARE SGP', 'DUPONT JEAN', 'TIB INTERIOR', 'INST', '02/12/2026', '', '', '7,5'].join(';') + '\n' + ['22023', '', 'DUPONT JEAN', 'TIB INTERIOR', 'RAF', '', '2026', '49', '4'].join(';') + '\n';
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'})); a.download = 'modele-heures.csv'; a.click(); URL.revokeObjectURL(a.href);
   });
@@ -1284,11 +1279,9 @@ function renderHeures() {
       await marquerDoublons(L); draw();
     } catch (e) { $('#hprev').innerHTML = ''; toast(e.message, true); }
   });
-  saisieHeures($('#hsaisie'));
 }
 
 /* ---------- saisie directe : la semaine d'une personne, une ligne par affaire et poste, heures par jour ---------- */
-const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 let PERS = null;
 const nomPers = (v) => { v = String(v || '').trim(); const e = (PERS || []).find((x) => nrm(x.personne) === nrm(v)); return e ? e.personne : v.toUpperCase(); };
 async function assurerPostes(ids) {
@@ -1298,67 +1291,6 @@ async function assurerPostes(ids) {
 }
 async function apresHeures(ids) { for (const id of new Set(ids)) { delete cache[id]; try { await ensure(id); await majMarge(id); } catch (e) { /* recalcul au prochain affichage */ } } renderNav(); }
 const jourLocal = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-function saisieHeures(box) {
-  const affs = LIST.filter((c) => c.actif !== false), lab = (c) => `${c.ref_code} · ${c.nom}`;
-  const trouve = (v) => { v = String(v || '').trim(); return affs.find((c) => lab(c) === v) || affs.find((c) => String(c.ref_code) === v.split(/[\s·]/)[0]); };
-  let pers = ''; try { pers = localStorage.getItem('suivi_hpers') || ''; } catch (e) {}
-  const ligne = () => `<tr class="hl"><td class="l"><input class="in" list="haff" data-k="aff" placeholder="N° ou nom d'affaire" style="min-width:200px;width:100%"></td><td class="l"><select class="in" data-k="poste">${POSTES_DEF.map((p) => `<option value="${p[0]}">${esc(p[1])}</option>`).join('')}</select></td>${JOURS.map((j, i) => `<td><input class="in" type="number" min="0" max="24" step="0.25" data-j="${i}" style="width:58px"></td>`).join('')}<td class="tot">—</td><td><button class="btn sec sm" type="button" data-rm title="Retirer la ligne">×</button></td></tr>`;
-  box.innerHTML = `<div class="card"><div class="hd"><h2>Saisir des heures</h2><span class="sub">Une ligne par affaire et par poste, les heures jour par jour</span></div>
-    <div class="bd" style="display:flex;flex-direction:column;gap:12px">
-      <div class="frow"><label class="fld"><span>Personne</span><input class="in" id="hpers" list="hppl2" value="${esc(pers)}" placeholder="NOM PRÉNOM" autocomplete="off"><datalist id="hppl2"></datalist></label>
-      <label class="fld"><span>Semaine (choisir un jour)</span><input class="in" id="hday" type="date" value="${jourLocal()}"></label></div>
-      <span class="leg" id="hwk"></span>
-      <datalist id="haff">${affs.map((c) => `<option value="${esc(lab(c))}">`).join('')}</datalist>
-      <div class="tw"><table><thead><tr><th class="l">Affaire</th><th class="l">Poste</th>${JOURS.map((j) => `<th class="hj">${j}</th>`).join('')}<th>Total</th><th></th></tr></thead><tbody id="hgrid">${ligne()}</tbody></table></div>
-      <div style="display:flex;gap:8px;align-items:center"><button class="btn sec" type="button" id="hline">+ Ligne</button><button class="btn" type="button" id="hsave">Enregistrer</button><span style="flex:1"></span><span class="leg" id="htot"></span></div>
-    </div></div>
-    <div class="card"><div class="hd"><h2>Déjà saisi cette semaine</h2><span class="sub" id="hdejasub"></span></div><div class="tw"><table><thead><tr><th class="l">Affaire</th><th class="l">Poste</th><th>Jour</th><th>Heures</th><th class="l">Source</th><th></th></tr></thead><tbody id="hdeja"></tbody></table></div></div>`;
-  const grid = $('#hgrid', box);
-  const sem = () => { const d = new Date(($('#hday').value || jourLocal()) + 'T12:00'); const [y, w] = isoWeek(isNaN(d) ? new Date() : d); const lu = weekMonday(y, w); const j = (i) => { const t = new Date(lu + 'T12:00'); t.setDate(t.getDate() + i); return new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }; return {y, w, j}; };
-  const tots = () => { let all = 0; $$('tr.hl', grid).forEach((tr) => { const t = $$('[data-j]', tr).reduce((s, i) => s + (+i.value || 0), 0); all += t; $('.tot', tr).textContent = t ? H(t) : '—'; }); $('#htot').textContent = all ? 'Total à enregistrer : ' + H(all) : ''; };
-  const deja = async () => {
-    const p = nomPers($('#hpers').value), s = sem(), tb = $('#hdeja');
-    if (!p) { tb.innerHTML = '<tr><td colspan="6" class="empty">Choisissez une personne.</td></tr>'; $('#hdejasub').textContent = ''; return; }
-    let rs; try { rs = await q(db.from('pointages').select('id,chantier_id,poste,jour,heures,source').eq('personne', p).eq('annee', s.y).eq('semaine', s.w).order('jour')); } catch (e) { tb.innerHTML = `<tr><td colspan="6" class="empty">${esc(e.message)}</td></tr>`; return; }
-    const byId = new Map(LIST.map((c) => [c.id, c])), pn = Object.fromEntries(POSTES_DEF.map((x) => [x[0], x[1]]));
-    $('#hdejasub').textContent = rs.length ? `${p} · ${rs.length} ligne${rs.length > 1 ? 's' : ''} · ${H(rs.reduce((a, r) => a + +r.heures, 0))}` : '';
-    tb.innerHTML = rs.map((r) => { const c = byId.get(r.chantier_id), lib = r.source !== 'import';
-      return `<tr><td class="l">${c ? `<a href="#/c/${c.id}/heures"><b>${esc(c.ref_code)}</b> · ${esc(c.nom)}</a>` : '—'}</td><td class="l">${esc(pn[r.poste] || r.poste)}</td><td>${r.jour ? D(r.jour) : 'semaine'}</td><td>${lib ? `<input class="in" type="number" min="0.25" max="200" step="0.25" value="${+r.heures}" data-hed="${r.id}" data-c="${r.chantier_id}" style="width:80px">` : H(+r.heures)}</td><td class="l"><span class="b ${lib ? 'man' : 'mut'}">${r.source === 'saisie' ? 'Saisie site' : r.source === 'import site' ? 'Import fichier' : 'Import'}</span></td><td>${lib ? `<button class="btn dang sm" type="button" data-hdl="${r.id}" data-c="${r.chantier_id}">Supprimer</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">Rien de saisi pour cette semaine.</td></tr>';
-    $$('[data-hed]', tb).forEach((i) => i.addEventListener('change', async () => { const v = +String(i.value).replace(',', '.'); if (!(v > 0 && v <= 200)) { toast('Heures invalides : pour retirer la ligne, cliquez sur Supprimer', true); return; } try { await q(db.from('pointages').update({heures: v, modifie_par: who()}).eq('id', i.dataset.hed)); toast('Heures modifiées'); await apresHeures([i.dataset.c]); deja(); } catch (e) { toast(e.message, true); } }));
-    $$('[data-hdl]', tb).forEach((b) => b.addEventListener('click', async () => { if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Confirmer'; return; } try { await q(db.from('pointages').delete().eq('id', b.dataset.hdl)); toast('Ligne supprimée'); await apresHeures([b.dataset.c]); deja(); } catch (e) { toast(e.message, true); } }));
-  };
-  const majSem = () => { const s = sem(); $('#hwk').textContent = `Semaine ${s.w} · ${s.y} — du ${D(s.j(0))} au ${D(s.j(5))}`; $$('th.hj', box).forEach((th, i) => { th.textContent = `${JOURS[i]} ${s.j(i).slice(8, 10)}`; }); deja(); };
-  const chargerPers = async () => { if (!PERS) { try { PERS = await q(db.from('v_personnes').select('personne,societe,n').order('n', {ascending: false}).limit(2000)); } catch (e) { PERS = []; } } const dl = $('#hppl2'); if (dl) dl.innerHTML = PERS.map((x) => `<option value="${esc(x.personne)}">`).join(''); };
-  grid.addEventListener('input', tots);
-  grid.addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (!b) return; b.closest('tr').remove(); if (!grid.children.length) grid.insertAdjacentHTML('beforeend', ligne()); tots(); });
-  $('#hline').addEventListener('click', () => { grid.insertAdjacentHTML('beforeend', ligne()); $('tr.hl:last-child [data-k="aff"]', grid).focus(); });
-  $('#hpers').addEventListener('change', deja); $('#hday').addEventListener('change', majSem);
-  $('#hsave').addEventListener('click', async () => {
-    const p = nomPers($('#hpers').value), s = sem(), rows = [];
-    if (!p) { toast('Indiquez la personne', true); $('#hpers').focus(); return; }
-    const soc = ((PERS || []).find((x) => x.personne === p) || {}).societe || null;
-    for (const tr of $$('tr.hl', grid)) {
-      const v = $('[data-k="aff"]', tr).value, hs = $$('[data-j]', tr).map((i) => +String(i.value).replace(',', '.') || 0);
-      if (!v.trim() && !hs.some(Boolean)) continue;
-      const c = trouve(v); if (!c) { toast(`Affaire inconnue : « ${v || 'vide'} ». Choisissez-la dans la liste.`, true); return; }
-      if (hs.some((h) => h < 0 || h > 24)) { toast('Entre 0 et 24 heures par jour', true); return; }
-      hs.forEach((h, i) => { if (h > 0) rows.push({chantier_id: c.id, personne: p, societe: soc, poste: $('[data-k="poste"]', tr).value, annee: s.y, semaine: s.w, jour: s.j(i), heures: h, source: 'saisie', modifie_par: who()}); });
-    }
-    if (!rows.length) { toast('Aucune heure à enregistrer', true); return; }
-    const b = $('#hsave'); b.disabled = true; b.textContent = 'Enregistrement…';
-    try {
-      const ids = [...new Set(rows.map((r) => r.chantier_id))];
-      await assurerPostes(ids); await q(db.from('pointages').insert(rows));
-      try { localStorage.setItem('suivi_hpers', p); } catch (e) {}
-      toast(`${H(rows.reduce((a, r) => a + r.heures, 0))} enregistrées sur ${ids.length} affaire${ids.length > 1 ? 's' : ''}`);
-      grid.innerHTML = ligne(); tots(); if (!PERS.some((x) => x.personne === p)) { PERS = null; chargerPers(); }
-      await apresHeures(ids); deja();
-    } catch (e) { toast(e.message, true); }
-    b.disabled = false; b.textContent = 'Enregistrer';
-  });
-  chargerPers(); majSem(); tots();
-}
-
 /* ============ toutes les affaires chargées (tableau de bord, recherche) ============ */
 async function chargerTout() {
   if (listVieille) { try { LIST = await q(db.from('chantiers').select('*').order('ref_code')); listVieille = false; } catch (e) {} }
@@ -1439,50 +1371,76 @@ async function renderJournalG() {
   $('#jp').addEventListener('change', draw); $('#jt').addEventListener('change', draw); draw();
 }
 
-/* ============ pointage rapide (téléphone) ============ */
+/* ============ pointage des heures (rapide, un jour ou une période) + import de fichier ============ */
+const JSEM = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+const isoJ = (t) => new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 function renderPointer() {
   const affs = LIST.filter((c) => c.actif !== false), lab = (c) => `${c.ref_code} · ${c.nom}`, byId = new Map(LIST.map((c) => [c.id, c]));
   let pers = '', rec = [], poste = ''; try { pers = localStorage.getItem('suivi_hpers') || ''; rec = JSON.parse(localStorage.getItem('suivi_hrec') || '[]'); poste = localStorage.getItem('suivi_hposte') || ''; } catch (e) {}
-  rec = rec.filter((id) => byId.has(id)).slice(0, 6); let aff = rec[0] || '', h = 8;
-  view.innerHTML = enTete('Pointage rapide', 'Ses heures du jour en quelques secondes, depuis le chantier') + `<div class="content fadein"><div class="card ptr"><div class="bd">
+  rec = rec.filter((id) => byId.has(id)).slice(0, 6); let aff = rec[0] || '', h = 8, multi = false, perso = {}, deja = {};
+  const ajd = jourLocal(), lu = (() => { const t = new Date(ajd + 'T12:00'); t.setDate(t.getDate() - (t.getDay() + 6) % 7); return isoJ(t); })(), ve = (() => { const t = new Date(lu + 'T12:00'); t.setDate(t.getDate() + 4); return isoJ(t); })();
+  view.innerHTML = enTete('Pointage des heures', 'Un jour ou plusieurs jours d\'un coup, depuis le chantier ou le bureau') + `<div class="content fadein"><div class="card ptr"><div class="bd">
+    <div class="chips" role="group" aria-label="Période"><button type="button" class="chip" data-m="0" aria-pressed="true">Un jour</button><button type="button" class="chip" data-m="1" aria-pressed="false">Plusieurs jours</button></div>
     <div class="frow"><label class="fld"><span>Personne</span><input class="in" id="ppers" list="pppl" value="${esc(pers)}" placeholder="NOM PRÉNOM" autocomplete="off"><datalist id="pppl"></datalist></label>
-    <label class="fld"><span>Jour</span><input class="in" id="pday" type="date" value="${jourLocal()}"></label></div>
+    <label class="fld"><span id="pdlab">Jour</span><input class="in" id="pday" type="date" value="${ajd}"></label>
+    <label class="fld" id="pfinf" hidden><span>Au</span><input class="in" id="pfin" type="date" value="${ve}"></label></div>
+    <div class="fld" id="pjsf" hidden><span>Jours travaillés</span><div class="chips" id="pjs">${[1, 2, 3, 4, 5, 6, 0].map((j) => `<button type="button" class="chip" data-js="${j}" aria-pressed="${j >= 1 && j <= 5}">${JSEM[j]}</button>`).join('')}</div></div>
     <div class="fld"><span>Affaire</span><div class="chips" id="prec"></div><input class="in" id="paff" list="paffl" placeholder="${rec.length ? 'Autre affaire : ' : ''}n° ou nom d'affaire" autocomplete="off"><datalist id="paffl">${affs.map((c) => `<option value="${esc(lab(c))}">`).join('')}</datalist></div>
     <label class="fld"><span>Poste</span><select class="in" id="pposte">${POSTES_DEF.map((x) => `<option value="${x[0]}"${x[0] === poste ? ' selected' : ''}>${esc(x[1])}</option>`).join('')}</select></label>
-    <div class="fld"><span>Heures</span><div class="hstep"><button type="button" class="btn sec" data-d="-0.5" aria-label="Moins une demi-heure">−</button><output id="ph" aria-live="polite"></output><button type="button" class="btn sec" data-d="0.5" aria-label="Plus une demi-heure">+</button></div><div class="chips">${[4, 7, 7.5, 8, 9, 10].map((v) => `<button type="button" class="chip" data-h="${v}">${H(v)}</button>`).join('')}</div></div>
+    <div class="fld"><span id="phlab">Heures</span><div class="hstep"><button type="button" class="btn sec" data-d="-0.5" aria-label="Moins une demi-heure">−</button><output id="ph" aria-live="polite"></output><button type="button" class="btn sec" data-d="0.5" aria-label="Plus une demi-heure">+</button></div><div class="chips">${[4, 7, 7.5, 8, 9, 10].map((v) => `<button type="button" class="chip" data-h="${v}">${H(v)}</button>`).join('')}</div></div>
+    <div class="fld" id="pdetf" hidden><span>Détail par jour <small class="leg">(modifiez un jour si l'horaire change, 0 pour ne pas le pointer)</small></span><div class="tw"><table><tbody id="pdet"></tbody></table></div></div>
     <button class="btn big" id="psave" type="button">Enregistrer</button></div></div>
-    <div class="card"><div class="hd"><h2>Déjà pointé ce jour</h2><span class="sub" id="pjsub"></span></div><div class="tw"><table><tbody id="pjour"></tbody></table></div></div></div>`;
-  const majH = () => { $('#ph').textContent = H(h); $$('[data-h]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.h === h)); };
+    <div class="card"><div class="hd"><h2 id="pjtit">Déjà pointé ce jour</h2><span class="sub" id="pjsub"></span></div><div class="tw"><table><tbody id="pjour"></tbody></table></div></div>
+    <div id="pimp" style="display:flex;flex-direction:column;gap:0"></div></div>`;
+  const borne = () => { const d = $('#pday').value, f = multi ? $('#pfin').value || d : d; return f < d ? [f, d] : [d, f]; };
+  const jours = () => { if (!multi) return $('#pday').value ? [$('#pday').value] : []; const [d, f] = borne(), ok = new Set($$('[data-js]').filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => +b.dataset.js)), L = [];
+    if (!d || !f) return L; for (let t = new Date(d + 'T12:00'); isoJ(t) <= f && L.length < 62; t.setDate(t.getDate() + 1)) if (ok.has(t.getDay())) L.push(isoJ(t)); return L; };
+  const hJ = (j) => (j in perso ? perso[j] : h);
+  const majDet = () => { if (!multi) return; const L = jours(); let tot = 0;
+    $('#pdet').innerHTML = L.map((j) => { const v = hJ(j); tot += v; const t = new Date(j + 'T12:00'); return `<tr><td class="l"><b>${JSEM[t.getDay()]}</b> ${D(j)}${deja[j] ? `<span class="sm">déjà ${H(deja[j])} pointées</span>` : ''}</td><td><input class="in" type="number" min="0" max="24" step="0.25" value="${v}" data-pj="${j}" style="width:90px;height:38px"></td></tr>`; }).join('') || '<tr><td class="empty">Aucun jour dans la période.</td></tr>';
+    $('#psave').textContent = L.length ? `Enregistrer ${H(tot)} sur ${L.filter((j) => hJ(j) > 0).length} jour${L.length > 1 ? 's' : ''}` : 'Enregistrer'; };
+  const majH = () => { $('#ph').textContent = H(h); $$('[data-h]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.h === h)); majDet(); };
   const majRec = () => { $('#prec').innerHTML = rec.map((id) => { const c = byId.get(id); return `<button type="button" class="chip" data-a="${id}" aria-pressed="${id === aff}">${esc(c.ref_code)}<small>${esc(c.nom)}</small></button>`; }).join(''); };
+  const majMode = () => { $$('[data-m]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.m === +multi)); $('#pfinf').hidden = $('#pjsf').hidden = $('#pdetf').hidden = !multi;
+    $('#pdlab').textContent = multi ? 'Du' : 'Jour'; $('#phlab').textContent = multi ? 'Heures par jour' : 'Heures'; $('#pjtit').textContent = multi ? 'Déjà pointé sur la période' : 'Déjà pointé ce jour'; if (!multi) $('#psave').textContent = 'Enregistrer'; liste(); };
   const trouve = (v) => { v = String(v || '').trim(); return affs.find((c) => lab(c) === v) || affs.find((c) => String(c.ref_code) === v.split(/[\s·]/)[0]); };
   const liste = async () => {
-    const p = nomPers($('#ppers').value), d = $('#pday').value, tb = $('#pjour');
-    if (!p || !d) { tb.innerHTML = '<tr><td class="empty">Indiquez la personne et le jour.</td></tr>'; $('#pjsub').textContent = ''; return; }
-    let rs; try { rs = await q(db.from('pointages').select('id,chantier_id,poste,heures,source').eq('personne', p).eq('jour', d)); } catch (e) { tb.innerHTML = `<tr><td class="empty">${esc(e.message)}</td></tr>`; return; }
-    const pn = Object.fromEntries(POSTES_DEF.map((x) => [x[0], x[1]]));
+    const p = nomPers($('#ppers').value), [d, f] = borne(), tb = $('#pjour'); deja = {};
+    if (!p || !d) { tb.innerHTML = '<tr><td class="empty">Indiquez la personne et le jour.</td></tr>'; $('#pjsub').textContent = ''; majDet(); return; }
+    let rs; try { rs = await q(db.from('pointages').select('id,chantier_id,poste,jour,heures,source').eq('personne', p).gte('jour', d).lte('jour', f).order('jour')); } catch (e) { tb.innerHTML = `<tr><td class="empty">${esc(e.message)}</td></tr>`; return; }
+    const pn = Object.fromEntries(POSTES_DEF.map((x) => [x[0], x[1]])); for (const r of rs) deja[r.jour] = (deja[r.jour] || 0) + +r.heures;
     $('#pjsub').textContent = rs.length ? `${p} · ${H(rs.reduce((a, r) => a + +r.heures, 0))}` : '';
-    tb.innerHTML = rs.map((r) => { const c = byId.get(r.chantier_id); return `<tr><td class="l">${c ? lienAff(c, 'heures') : '—'}<span class="sm">${esc(pn[r.poste] || r.poste)}</span></td><td><b>${H(+r.heures)}</b></td><td>${r.source !== 'import' ? `<button class="btn sec sm" type="button" data-pdl="${r.id}" data-c="${r.chantier_id}">Supprimer</button>` : ''}</td></tr>`; }).join('') || '<tr><td class="empty">Rien de pointé ce jour.</td></tr>';
+    tb.innerHTML = rs.map((r) => { const c = byId.get(r.chantier_id), lib = r.source !== 'import'; return `<tr>${multi ? `<td class="l">${JSEM[new Date(r.jour + 'T12:00').getDay()]} ${D(r.jour)}</td>` : ''}<td class="l">${c ? lienAff(c, 'heures') : '—'}<span class="sm">${esc(pn[r.poste] || r.poste)}</span></td><td>${lib ? `<input class="in" type="number" min="0.25" max="24" step="0.25" value="${+r.heures}" data-ped="${r.id}" data-c="${r.chantier_id}" style="width:80px;height:36px" aria-label="Heures">` : `<b>${H(+r.heures)}</b>`}</td><td>${lib ? `<button class="btn sec sm" type="button" data-pdl="${r.id}" data-c="${r.chantier_id}">Supprimer</button>` : ''}</td></tr>`; }).join('') || `<tr><td class="empty">Rien de pointé ${multi ? 'sur la période' : 'ce jour'}.</td></tr>`;
+    $$('[data-ped]', tb).forEach((i) => i.addEventListener('change', async () => { const v = +String(i.value).replace(',', '.'); if (!(v > 0 && v <= 24)) { toast('Heures invalides : pour retirer la ligne, cliquez sur Supprimer', true); return; } try { await q(db.from('pointages').update({heures: v, modifie_par: who()}).eq('id', i.dataset.ped)); toast('Heures modifiées'); await apresHeures([i.dataset.c]); liste(); } catch (e) { toast(e.message, true); } }));
     $$('[data-pdl]', tb).forEach((b) => b.addEventListener('click', async () => { if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Confirmer'; return; } try { await q(db.from('pointages').delete().eq('id', b.dataset.pdl)); toast('Ligne supprimée'); await apresHeures([b.dataset.c]); liste(); } catch (e) { toast(e.message, true); } }));
+    majDet();
   };
-  $('.content', view).addEventListener('click', (e) => { const a = e.target.closest('[data-a]'), s = e.target.closest('[data-d]'), v = e.target.closest('[data-h]');
-    if (a && cur.page === 'pointer') { aff = a.dataset.a; $('#paff').value = ''; majRec(); }
-    if (s && cur.page === 'pointer') { h = Math.min(24, Math.max(0.5, h + +s.dataset.d)); majH(); }
-    if (v && cur.page === 'pointer') { h = +v.dataset.h; majH(); } });
+  $('.content', view).addEventListener('click', (e) => { if (cur.page !== 'pointer') return; const a = e.target.closest('[data-a]'), s = e.target.closest('[data-d]'), v = e.target.closest('[data-h]'), m = e.target.closest('[data-m]'), js = e.target.closest('[data-js]');
+    if (a) { aff = a.dataset.a; $('#paff').value = ''; majRec(); }
+    if (s) { h = Math.min(24, Math.max(0.5, h + +s.dataset.d)); perso = {}; majH(); }
+    if (v) { h = +v.dataset.h; perso = {}; majH(); }
+    if (m) { multi = m.dataset.m === '1'; majMode(); }
+    if (js) { js.setAttribute('aria-pressed', js.getAttribute('aria-pressed') !== 'true'); majDet(); } });
+  $('#pdet').addEventListener('change', (e) => { const i = e.target.closest('[data-pj]'); if (!i) return; const v = +String(i.value).replace(',', '.'); perso[i.dataset.pj] = v >= 0 && v <= 24 ? v : 0; majDet(); });
   $('#paff').addEventListener('change', (e) => { const c = trouve(e.target.value); if (c) { aff = c.id; majRec(); } });
-  $('#ppers').addEventListener('change', liste); $('#pday').addEventListener('change', liste);
+  $('#ppers').addEventListener('change', liste); $('#pday').addEventListener('change', liste); $('#pfin').addEventListener('change', liste);
   $('#psave').addEventListener('click', async () => {
-    const p = nomPers($('#ppers').value), d = $('#pday').value; if ($('#paff').value.trim()) { const c = trouve($('#paff').value); if (!c) { toast('Affaire inconnue : choisissez-la dans la liste', true); return; } aff = c.id; }
-    if (!p) { toast('Indiquez la personne', true); $('#ppers').focus(); return; } if (!aff) { toast("Choisissez l'affaire", true); $('#paff').focus(); return; } if (!d) { toast('Indiquez le jour', true); return; }
-    const [y, w] = isoWeek(new Date(d + 'T12:00')), ps = $('#pposte').value, soc = ((PERS || []).find((x) => x.personne === p) || {}).societe || null, b = $('#psave');
+    const p = nomPers($('#ppers').value); if ($('#paff').value.trim()) { const c = trouve($('#paff').value); if (!c) { toast('Affaire inconnue : choisissez-la dans la liste', true); return; } aff = c.id; }
+    if (!p) { toast('Indiquez la personne', true); $('#ppers').focus(); return; } if (!aff) { toast("Choisissez l'affaire", true); $('#paff').focus(); return; }
+    const J = jours().map((j) => [j, multi ? hJ(j) : h]).filter(([, v]) => v > 0); if (!J.length) { toast(multi ? 'Aucun jour à pointer dans la période' : 'Indiquez le jour', true); return; }
+    const ps = $('#pposte').value, soc = ((PERS || []).find((x) => x.personne === p) || {}).societe || null, b = $('#psave'), tot = J.reduce((a, [, v]) => a + v, 0);
+    const trop = J.filter(([j, v]) => (deja[j] || 0) + v > 24); if (trop.length) { toast(`Plus de 24 h le ${D(trop[0][0])} avec ce qui est déjà pointé`, true); return; }
     b.disabled = true; b.textContent = 'Enregistrement…';
     try {
-      await assurerPostes([aff]); await q(db.from('pointages').insert({chantier_id: aff, personne: p, societe: soc, poste: ps, annee: y, semaine: w, jour: d, heures: h, source: 'saisie', modifie_par: who() || p}));
+      await assurerPostes([aff]); await q(db.from('pointages').insert(J.map(([j, v]) => { const [y, w] = isoWeek(new Date(j + 'T12:00')); return {chantier_id: aff, personne: p, societe: soc, poste: ps, annee: y, semaine: w, jour: j, heures: v, source: 'saisie', modifie_par: who() || p}; })));
       rec = [aff, ...rec.filter((x) => x !== aff)].slice(0, 6); try { localStorage.setItem('suivi_hpers', p); localStorage.setItem('suivi_hrec', JSON.stringify(rec)); localStorage.setItem('suivi_hposte', ps); } catch (e) {}
-      toast(`${H(h)} enregistrées sur ${byId.get(aff).ref_code}`); $('#paff').value = ''; majRec(); await apresHeures([aff]); liste();
+      toast(`${H(tot)} enregistrées sur ${byId.get(aff).ref_code}${J.length > 1 ? ` (${J.length} jours)` : ''}`); $('#paff').value = ''; perso = {}; majRec(); await apresHeures([aff]); await liste();
+      if (!(PERS || []).some((x) => x.personne === p)) PERS = null;
     } catch (e) { toast(e.message, true); }
-    b.disabled = false; b.textContent = 'Enregistrer';
+    b.disabled = false; if (!multi) b.textContent = 'Enregistrer'; else majDet();
   });
   (async () => { if (!PERS) { try { PERS = await q(db.from('v_personnes').select('personne,societe,n').order('n', {ascending: false}).limit(2000)); } catch (e) { PERS = []; } } const dl = $('#pppl'); if (dl) dl.innerHTML = PERS.map((x) => `<option value="${esc(x.personne)}">`).join(''); })();
+  importHeures($('#pimp'));
   majRec(); majH(); liste();
 }
 
