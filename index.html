@@ -476,7 +476,7 @@ html[data-theme=dark] .dd{box-shadow:0 14px 44px rgba(0,0,0,.55)}
     <header class="topnav"><nav class="tnl" id="navtop" aria-label="Navigation principale"></nav><span class="sp"></span>
       <button class="tbtn" id="inst" type="button" hidden>Installer l'appli</button>
       <button class="tbtn" id="thm" type="button" aria-pressed="false" title="Mode sombre"><span aria-hidden="true">◐</span><span class="vh">Mode sombre </span><span class="vh" id="thmv">désactivé</span></button></header>
-    <div class="mobnav"><button id="mobmenu" class="mbi" type="button" aria-label="Menu">☰</button><select id="mobsel" aria-label="Affaire"></select><button id="mobq" class="mbi" type="button" aria-label="Rechercher une affaire">🔍</button><button id="mobapp" class="mbi" type="button" aria-label="Installer l'application" title="Installer l'application">📲</button></div>
+    <div class="mobnav"><button id="mobmenu" class="mbi" type="button" aria-label="Menu">☰</button><select id="mobsel" aria-label="Affaire"></select><button id="mobapp" class="mbi" type="button" aria-label="Installer l'application" title="Installer l'application">📲</button></div>
     <div id="view"><div class="loading">Chargement…</div></div>
   </main>
 </div>
@@ -795,7 +795,7 @@ function renderNav() {
   const item = (c) => { const X = cache[c.id]; const K = X ? calc(X).K : (HOME && HOME.rows && (HOME.rows.find((r) => r.id === c.id) || {}).K); return `<a href="#/c/${c.id}/${cur.id === c.id ? cur.tab : 'synthese'}" class="${cur.id === c.id ? 'on' : ''}" data-s="${cleS(c)}" title="${esc(c.ref_code)} · ${esc(c.nom)}"><span class="rf">${esc(c.ref_code)}</span><span class="nm">${esc(c.nom)}</span>${K ? `<span class="mg${K.marge < 0 ? ' neg' : ''}">${P(K.mpct)}</span>` : ''}</a>`; };
   $('#navtop').innerHTML = [['#/', 'Affaires', !cur.page], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/journal', 'Historique', cur.page === 'journal'], ['#/recherche', 'Recherche', cur.page === 'recherche']].map(([h, l, on]) => `<a href="${h}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${l}</a>`).join('');
   $('#nav').innerHTML = LIST.filter((c) => c.actif !== false).map(item).join('') || '<div style="padding:8px 10px;font-size:12.5px">Aucune affaire</div>';
-  $('#mobsel').innerHTML = `<option value="#/">Toutes les affaires</option><option value="#/pilotage"${cur.page === 'pilotage' ? ' selected' : ''}>Tableau de bord</option><option value="#/recherche"${cur.page === 'recherche' ? ' selected' : ''}>Recherche globale</option><option value="#/pointer"${cur.page === 'pointer' ? ' selected' : ''}>Pointage des heures</option><option value="#/rapport"${cur.page === 'rapport' ? ' selected' : ''}>Rapport mensuel</option><option value="#/journal"${cur.page === 'journal' ? ' selected' : ''}>Historique des modifications</option>` + LIST.map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
+  $('#mobsel').innerHTML = `<option value="" hidden${cur.id ? '' : ' selected'}>${({pilotage: 'Tableau de bord', recherche: 'Recherche globale', pointer: 'Pointage des heures', rapport: 'Rapport mensuel', journal: 'Historique des modifications'})[cur.page] || 'Choisir une affaire…'}</option>` + LIST.filter((c) => c.actif !== false || cur.id === c.id).map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
   filtrer();
 }
 /* recherche d'affaire (n°, nom, client) : filtre le menu et le tableau d'accueil ; Entrée ouvre la 1re */
@@ -804,11 +804,10 @@ function filtrer() { const t = String($('#chq').value).split(/\s+/).map(nrm).fil
 $('#chq').addEventListener('input', filtrer);
 $('#chq').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const a = $$('#nav a[data-s]').find((x) => !x.hidden); if (a) location.hash = a.getAttribute('href'); else if (e.target.value.trim()) location.hash = '#/recherche/' + encodeURIComponent(e.target.value.trim()); } else if (e.key === 'Escape') { e.target.value = ''; filtrer(); } });
 document.addEventListener('keydown', (e) => { if (e.key === '/' && !e.target.closest('input,textarea,select,[contenteditable]')) { e.preventDefault(); const r = $('#rq') || $('#chq'); r.focus(); r.select(); } });
-$('#mobsel').addEventListener('change', (e) => { location.hash = e.target.value; });
+$('#mobsel').addEventListener('change', (e) => { if (e.target.value) location.hash = e.target.value; });
 /* mobile : ☰ ouvre les pages, 🔍 cherche une affaire (n°, nom, client) */
 const aller = (o) => { location.hash = o.v; };
 $('#mobmenu').addEventListener('click', (e) => DD.ouvrir(e.currentTarget, [['#/', 'Toutes les affaires', !cur.page && !cur.id], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/recherche', 'Recherche globale', cur.page === 'recherche'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/journal', 'Historique', cur.page === 'journal']].map(([v, l, sel]) => ({ v, l, sel })), aller));
-$('#mobq').addEventListener('click', (e) => DD.ouvrir(e.currentTarget, LIST.filter((c) => c.actif !== false).map((c) => ({ l: `${c.ref_code} · ${c.nom}`, s: c.client || '', v: `#/c/${c.id}/synthese`, sel: cur.id === c.id })), aller, true));
 addEventListener('hashchange', route);
 $('#addch').addEventListener('click', () => drawerChantier(null));
 
