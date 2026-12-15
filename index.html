@@ -1772,7 +1772,11 @@ function lineChart(el, series, opt = {}) {
   draw(); watch(el, draw);
 }
 
+// Connexion désactivée temporairement : passer à true pour la réactiver
+// (et supprimer les policies anon_temp_* dans Supabase).
+const AUTH_ACTIVE = false;
 (async () => {
+  if (!AUTH_ACTIVE) { ADMIN = true; route(); return; }
   const { data: { session } } = await db.auth.getSession();
   if (!session) {
     document.body.classList.add('nolog');
