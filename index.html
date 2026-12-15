@@ -370,7 +370,8 @@ html[data-theme=dark] ::-webkit-scrollbar-thumb{background-color:#3a4047}html[da
 .hstep{display:flex;align-items:center;gap:14px}.hstep output{font-size:32px;font-weight:700;min-width:110px;text-align:center;font-variation-settings:var(--narrow)}
 .hstep .btn{width:54px;height:54px;font-size:24px;border-radius:16px;padding:0}
 .btn.big{height:54px;font-size:16px;border-radius:16px}
-#moi:placeholder-shown{border-color:#b3603f!important}
+body.saisie #addch,body.saisie #nav,body.saisie #chq,body.saisie #mobq{display:none!important}
+body.nolog #nav,body.nolog #navtop,body.nolog #mobmenu,body.nolog #mobsel,body.nolog #mobq,body.nolog #addch,body.nolog #chq,body.nolog #moibox{display:none!important}
 @media print{.noprint{display:none!important}.rh{margin-top:10px}.content{padding:0!important}.kpi,.card{box-shadow:none!important;break-inside:avoid}}
 /* ===== v6 : navigation en haut, menu de gauche réservé aux affaires ===== */
 .topnav{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:10px 32px;background:rgba(238,241,244,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line2)}
@@ -456,7 +457,7 @@ html[data-theme=dark] .dd{box-shadow:0 14px 44px rgba(0,0,0,.55)}
     <div class="navl" id="nav" style="flex:1"></div>
     <div class="sidefoot">
       <button class="btn ghost" id="addch" type="button">+ Nouvelle affaire</button>
-      <label>Votre nom (historique des saisies)<input id="moi" type="text" placeholder="Prénom Nom (obligatoire)" autocomplete="name"></label>
+      <div id="moibox"></div>
     </div>
   </aside>
   <main>
@@ -504,9 +505,8 @@ const weekMonday = (y, w) => { const s = new Date(Date.UTC(y, 0, 4)); const day 
 const nextWeek = ([y, w]) => w >= isoWeek(new Date(Date.UTC(y, 11, 28)))[1] ? [y + 1, 1] : [y, w + 1];
 const wk = (y, w) => y * 100 + w;
 let toastT; const toast = (m, err, ms) => { const t = $('#toast'); t.textContent = m; t.className = 'toast on' + (err ? ' err' : ''); clearTimeout(toastT); toastT = setTimeout(() => { t.className = 'toast'; }, ms || 2200); };
-const moi = $('#moi'); try { moi.value = localStorage.getItem('suivi_nom') || ''; } catch (e) {}
-moi.addEventListener('change', () => { try { localStorage.setItem('suivi_nom', moi.value); } catch (e) {} });
-const who = () => moi.value.trim() || null;
+let ME = null, ADMIN = false;
+const who = () => ME ? (ME.nom || ME.email) : null;
 
 /* ============ base de données ============ */
 const db = window.__MOCK_DB__ || window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -764,6 +764,7 @@ async function route() {
   closeDrawer(true);
   const ta = $('.tabs a.on', view); tabPrev = ta ? {x: ta.offsetLeft, w: ta.offsetWidth} : null; animPending = true;
   const h = location.hash.replace(/^#\/?/, '').split('/');
+  if (!ADMIN && h[0] !== 'pointer' && h[0] !== 'heures') { location.hash = '#/pointer'; return; }
   try { if (!LIST.length && HOME && HOME.list) { LIST = HOME.list; listVieille = true; } else if (!LIST.length) LIST = await q(db.from('chantiers').select('*').order('ref_code')); } catch (e) { view.innerHTML = `<div class="loading">Connexion à la base impossible : ${esc(e.message)}</div>`; return; }
   if (h[0] === 'c' && h[1]) {
     const tab = ALIAS[h[2]] || (TABS.some((t) => t[0] === h[2]) ? h[2] : 'synthese');
@@ -780,9 +781,9 @@ async function route() {
 }
 function renderNav() {
   const item = (c) => { const X = cache[c.id]; const K = X ? calc(X).K : (HOME && HOME.rows && (HOME.rows.find((r) => r.id === c.id) || {}).K); return `<a href="#/c/${c.id}/${cur.id === c.id ? cur.tab : 'synthese'}" class="${cur.id === c.id ? 'on' : ''}" data-s="${cleS(c)}" title="${esc(c.ref_code)} · ${esc(c.nom)}"><span class="rf">${esc(c.ref_code)}</span><span class="nm">${esc(c.nom)}</span>${K ? `<span class="mg${K.marge < 0 ? ' neg' : ''}">${P(K.mpct)}</span>` : ''}</a>`; };
-  $('#navtop').innerHTML = [['#/', 'Affaires', !cur.page], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/journal', 'Historique', cur.page === 'journal'], ['#/recherche', 'Recherche', cur.page === 'recherche']].map(([h, l, on]) => `<a href="${h}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${l}</a>`).join('');
+  $('#navtop').innerHTML = [['#/', 'Affaires', !cur.page], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/journal', 'Historique', cur.page === 'journal'], ['#/recherche', 'Recherche', cur.page === 'recherche']].filter(([h]) => ADMIN || h === '#/pointer').map(([h, l, on]) => `<a href="${h}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${l}</a>`).join('');
   $('#nav').innerHTML = LIST.filter((c) => c.actif !== false).map(item).join('') || '<div style="padding:8px 10px;font-size:12.5px">Aucune affaire</div>';
-  $('#mobsel').innerHTML = `<option value="#/">Toutes les affaires</option><option value="#/pilotage"${cur.page === 'pilotage' ? ' selected' : ''}>Tableau de bord</option><option value="#/recherche"${cur.page === 'recherche' ? ' selected' : ''}>Recherche globale</option><option value="#/pointer"${cur.page === 'pointer' ? ' selected' : ''}>Pointage des heures</option><option value="#/rapport"${cur.page === 'rapport' ? ' selected' : ''}>Rapport mensuel</option><option value="#/journal"${cur.page === 'journal' ? ' selected' : ''}>Historique des modifications</option>` + LIST.map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
+  $('#mobsel').innerHTML = !ADMIN ? '<option value="#/pointer" selected>Pointage des heures</option>' : `<option value="#/">Toutes les affaires</option><option value="#/pilotage"${cur.page === 'pilotage' ? ' selected' : ''}>Tableau de bord</option><option value="#/recherche"${cur.page === 'recherche' ? ' selected' : ''}>Recherche globale</option><option value="#/pointer"${cur.page === 'pointer' ? ' selected' : ''}>Pointage des heures</option><option value="#/rapport"${cur.page === 'rapport' ? ' selected' : ''}>Rapport mensuel</option><option value="#/journal"${cur.page === 'journal' ? ' selected' : ''}>Historique des modifications</option>` + LIST.map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
   filtrer();
 }
 /* recherche d'affaire (n°, nom, client) : filtre le menu et le tableau d'accueil ; Entrée ouvre la 1re */
@@ -794,7 +795,7 @@ document.addEventListener('keydown', (e) => { if (e.key === '/' && !e.target.clo
 $('#mobsel').addEventListener('change', (e) => { location.hash = e.target.value; });
 /* mobile : ☰ ouvre les pages, 🔍 cherche une affaire (n°, nom, client) */
 const aller = (o) => { location.hash = o.v; };
-$('#mobmenu').addEventListener('click', (e) => DD.ouvrir(e.currentTarget, [['#/', 'Toutes les affaires', !cur.page && !cur.id], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/recherche', 'Recherche globale', cur.page === 'recherche'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/journal', 'Historique', cur.page === 'journal']].map(([v, l, sel]) => ({ v, l, sel })), aller));
+$('#mobmenu').addEventListener('click', (e) => DD.ouvrir(e.currentTarget, [['#/', 'Toutes les affaires', !cur.page && !cur.id], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/recherche', 'Recherche globale', cur.page === 'recherche'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/journal', 'Historique', cur.page === 'journal']].filter(([v]) => ADMIN || v === '#/pointer').map(([v, l, sel]) => ({ v, l, sel })), aller));
 $('#mobq').addEventListener('click', (e) => DD.ouvrir(e.currentTarget, LIST.filter((c) => c.actif !== false).map((c) => ({ l: `${c.ref_code} · ${c.nom}`, s: c.client || '', v: `#/c/${c.id}/synthese`, sel: cur.id === c.id })), aller, true));
 addEventListener('hashchange', route);
 $('#addch').addEventListener('click', () => drawerChantier(null));
@@ -1299,6 +1300,7 @@ function importHeures(box) {
 let PERS = null;
 const nomPers = (v) => { v = String(v || '').trim(); const e = (PERS || []).find((x) => nrm(x.personne) === nrm(v)); return e ? e.personne : v.toUpperCase(); };
 async function assurerPostes(ids) {
+  if (!ADMIN) return;
   const have = new Set((await q(db.from('saisies').select('chantier_id,cle').in('chantier_id', ids).like('cle', 'poste:%'))).map((r) => r.chantier_id + r.cle));
   const ups = ids.flatMap((id) => POSTES_DEF.map(([code, nom, col, tv, tr], i) => ({chantier_id: id, cle: 'poste:' + code, valeur: {nom, ordre: i + 1, budget_colonne: col, taux_vente: tv, taux_revient: tr, provision_heures: 0, avancement: 0}, modifie_par: who()})).filter((r) => !have.has(id + r.cle)));
   if (ups.length) await q(db.from('saisies').upsert(ups));
@@ -1757,7 +1759,38 @@ function lineChart(el, series, opt = {}) {
   draw(); watch(el, draw);
 }
 
-route();
+(async () => {
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) {
+    document.body.classList.add('nolog');
+    $('#view').innerHTML = `<form id="login" style="max-width:340px;margin:40px auto;display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0">Connexion</h2>
+      <label>E-mail<input id="lmail" type="email" autocomplete="username" required></label>
+      <label>Mot de passe<input id="lpass" type="password" autocomplete="current-password" required></label>
+      <button type="submit" class="btn">Se connecter</button>
+      <div id="lerr" style="color:#b3261e;min-height:1.2em"></div></form>`;
+    $('#login').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('#lerr').textContent = '';
+      const { error } = await db.auth.signInWithPassword({ email: $('#lmail').value.trim(), password: $('#lpass').value });
+      if (error) $('#lerr').textContent = 'E-mail ou mot de passe incorrect.';
+      else location.reload();
+    });
+    return;
+  }
+  const u = session.user;
+  const { data: p } = await db.from('profils').select('role,nom').eq('id', u.id).maybeSingle();
+  ME = { email: u.email, nom: p && p.nom };
+  ADMIN = !!p && p.role === 'admin';
+  if (!ADMIN) document.body.classList.add('saisie');
+  const mb = $('#moibox');
+  if (mb) {
+    mb.innerHTML = `<div style="font-size:.85em;margin:6px 0">Connecté : <b>${esc(who())}</b>${ADMIN ? ' (admin)' : ''}</div><button type="button" class="btn" id="logout">Se déconnecter</button>`;
+    $('#logout').addEventListener('click', async () => { await db.auth.signOut(); location.reload(); });
+  }
+  db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') location.reload(); });
+  route();
+})();
 }
 </script>
 </body>
