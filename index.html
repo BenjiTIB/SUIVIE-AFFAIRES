@@ -365,7 +365,7 @@ html[data-theme=dark] ::-webkit-scrollbar-thumb{background-color:#3a4047}html[da
 .chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:14px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;line-height:1.25;text-align:left;transition:background .15s,color .15s}
 .chip small{color:var(--mut);font-size:11.5px;font-weight:400;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}.chip[aria-pressed=true] small{color:inherit;opacity:.75}
-.ptr .bd{display:flex;flex-direction:column;gap:18px;max-width:620px}.ptr .fld{display:flex;flex-direction:column;gap:8px}
+.ptr .bd{display:flex;flex-direction:column;gap:18px;max-width:620px}.ptr .fld{display:flex;flex-direction:column;gap:8px}.ptr [hidden]{display:none!important}
 .ptr .in{height:46px;font-size:16px;border-radius:12px}
 .hstep{display:flex;align-items:center;gap:14px}.hstep output{font-size:32px;font-weight:700;min-width:110px;text-align:center;font-variation-settings:var(--narrow)}
 .hstep .btn{width:54px;height:54px;font-size:24px;border-radius:16px;padding:0}
@@ -444,6 +444,19 @@ html[data-theme=dark] .dd{box-shadow:0 14px 44px rgba(0,0,0,.55)}
 /* mobile : barre du haut fixe (menu ☰, affaire, loupe 🔍) et en-tête compact */
 @media(max-width:820px){.mobnav{position:sticky;top:0;z-index:50;padding:8px 10px}.mbi{width:40px;height:40px;flex:none;border:0;border-radius:12px;background:#23272b;color:#fff;font-size:18px;line-height:1;cursor:pointer}.mbi:active{background:#34393e}.top .crumb{display:none}.top{padding:12px 14px 0}.th h1{font-size:20px}.th .meta{font-size:12px}.top>div[style="height:16px"]{height:8px!important}}
 @media(prefers-reduced-motion:reduce){.dd:not([hidden]){animation:none}}
+/* mobile : titres de cartes lisibles, fiches affaires compactes, adresse sur 2 lignes max */
+@media(max-width:820px){
+.hd{flex-wrap:wrap;row-gap:3px;padding:12px 14px}.hd h2{flex:1 1 auto;min-width:0}.hd .sub{flex:1 1 100%;order:9;font-size:12px}
+.th .meta{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#htb tr{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:12px 14px}
+#htb td.cl{margin-top:-4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#htb td:nth-child(5),#htb td:nth-child(6){display:none}
+#htb td:nth-child(7){grid-column:auto}
+#htb td:nth-child(8){display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}#htb td:nth-child(8)::before{display:none}
+#htb td:nth-child(8) .sm{margin:0}
+#htb td:nth-child(n+3)::before{font-size:10.5px;margin-bottom:1px}
+#htb td .spark,#htb td svg{max-width:100%}
+}
 </style>
 </head>
 <body>
@@ -464,7 +477,7 @@ html[data-theme=dark] .dd{box-shadow:0 14px 44px rgba(0,0,0,.55)}
     <header class="topnav"><nav class="tnl" id="navtop" aria-label="Navigation principale"></nav><span class="sp"></span>
       <button class="tbtn" id="inst" type="button" hidden>Installer l'appli</button>
       <button class="tbtn" id="thm" type="button" aria-pressed="false" title="Mode sombre"><span aria-hidden="true">◐</span><span class="vh">Mode sombre </span><span class="vh" id="thmv">désactivé</span></button></header>
-    <div class="mobnav"><button id="mobmenu" class="mbi" type="button" aria-label="Menu">☰</button><select id="mobsel" aria-label="Affaire"></select><button id="mobq" class="mbi" type="button" aria-label="Rechercher une affaire">🔍</button><button id="mobapp" class="mbi" type="button" aria-label="Installer l'application" title="Installer l'application">📲</button></div>
+    <div class="mobnav"><button id="mobmenu" class="mbi" type="button" aria-label="Menu">☰</button><select id="mobsel" aria-label="Affaire"></select><button id="mobapp" class="mbi" type="button" aria-label="Installer l'application" title="Installer l'application">📲</button></div>
     <div id="view"><div class="loading">Chargement…</div></div>
   </main>
 </div>
@@ -783,7 +796,7 @@ function renderNav() {
   const item = (c) => { const X = cache[c.id]; const K = X ? calc(X).K : (HOME && HOME.rows && (HOME.rows.find((r) => r.id === c.id) || {}).K); return `<a href="#/c/${c.id}/${cur.id === c.id ? cur.tab : 'synthese'}" class="${cur.id === c.id ? 'on' : ''}" data-s="${cleS(c)}" title="${esc(c.ref_code)} · ${esc(c.nom)}"><span class="rf">${esc(c.ref_code)}</span><span class="nm">${esc(c.nom)}</span>${K ? `<span class="mg${K.marge < 0 ? ' neg' : ''}">${P(K.mpct)}</span>` : ''}</a>`; };
   $('#navtop').innerHTML = [['#/', 'Affaires', !cur.page], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/journal', 'Historique', cur.page === 'journal'], ['#/recherche', 'Recherche', cur.page === 'recherche']].filter(([h]) => ADMIN || h === '#/pointer').map(([h, l, on]) => `<a href="${h}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${l}</a>`).join('');
   $('#nav').innerHTML = LIST.filter((c) => c.actif !== false).map(item).join('') || '<div style="padding:8px 10px;font-size:12.5px">Aucune affaire</div>';
-  $('#mobsel').innerHTML = !ADMIN ? '<option value="#/pointer" selected>Pointage des heures</option>' : `<option value="#/">Toutes les affaires</option><option value="#/pilotage"${cur.page === 'pilotage' ? ' selected' : ''}>Tableau de bord</option><option value="#/recherche"${cur.page === 'recherche' ? ' selected' : ''}>Recherche globale</option><option value="#/pointer"${cur.page === 'pointer' ? ' selected' : ''}>Pointage des heures</option><option value="#/rapport"${cur.page === 'rapport' ? ' selected' : ''}>Rapport mensuel</option><option value="#/journal"${cur.page === 'journal' ? ' selected' : ''}>Historique des modifications</option>` + LIST.map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
+  $('#mobsel').innerHTML = !ADMIN ? '<option value="#/pointer" selected>Pointage des heures</option>' : `<option value="" hidden${cur.id ? '' : ' selected'}>${({pilotage: 'Tableau de bord', recherche: 'Recherche globale', pointer: 'Pointage des heures', rapport: 'Rapport mensuel', journal: 'Historique des modifications'})[cur.page] || 'Choisir une affaire…'}</option>` + LIST.filter((c) => c.actif !== false || cur.id === c.id).map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
   filtrer();
 }
 /* recherche d'affaire (n°, nom, client) : filtre le menu et le tableau d'accueil ; Entrée ouvre la 1re */
@@ -792,7 +805,7 @@ function filtrer() { const t = String($('#chq').value).split(/\s+/).map(nrm).fil
 $('#chq').addEventListener('input', filtrer);
 $('#chq').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const a = $$('#nav a[data-s]').find((x) => !x.hidden); if (a) location.hash = a.getAttribute('href'); else if (e.target.value.trim()) location.hash = '#/recherche/' + encodeURIComponent(e.target.value.trim()); } else if (e.key === 'Escape') { e.target.value = ''; filtrer(); } });
 document.addEventListener('keydown', (e) => { if (e.key === '/' && !e.target.closest('input,textarea,select,[contenteditable]')) { e.preventDefault(); const r = $('#rq') || $('#chq'); r.focus(); r.select(); } });
-$('#mobsel').addEventListener('change', (e) => { location.hash = e.target.value; });
+$('#mobsel').addEventListener('change', (e) => { if (e.target.value) location.hash = e.target.value; });
 /* mobile : ☰ ouvre les pages, 🔍 cherche une affaire (n°, nom, client) */
 const aller = (o) => { location.hash = o.v; };
 $('#mobmenu').addEventListener('click', (e) => DD.ouvrir(e.currentTarget, [['#/', 'Toutes les affaires', !cur.page && !cur.id], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/recherche', 'Recherche globale', cur.page === 'recherche'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/journal', 'Historique', cur.page === 'journal']].filter(([v]) => ADMIN || v === '#/pointer').map(([v, l, sel]) => ({ v, l, sel })), aller));
@@ -1435,7 +1448,7 @@ function renderPointer() {
     if (a) { aff = a.dataset.a; $('#paff').value = ''; majRec(); }
     if (s) { h = Math.min(24, Math.max(0.5, h + +s.dataset.d)); perso = {}; majH(); }
     if (v) { h = +v.dataset.h; perso = {}; majH(); }
-    if (m) { multi = m.dataset.m === '1'; majMode(); }
+    if (m) { multi = m.dataset.m === '1'; perso = {}; $('#pday').value = multi ? lu : ajd; if (multi) $('#pfin').value = ve; majMode(); }
     if (js) { js.setAttribute('aria-pressed', js.getAttribute('aria-pressed') !== 'true'); majDet(); } });
   $('#pdet').addEventListener('change', (e) => { const i = e.target.closest('[data-pj]'); if (!i) return; const v = +String(i.value).replace(',', '.'); perso[i.dataset.pj] = v >= 0 && v <= 24 ? v : 0; majDet(); });
   $('#paff').addEventListener('change', (e) => { const c = trouve(e.target.value); if (c) { aff = c.id; majRec(); } });
