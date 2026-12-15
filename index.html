@@ -477,7 +477,7 @@ html[data-theme=dark] .dd{box-shadow:0 14px 44px rgba(0,0,0,.55)}
     <header class="topnav"><nav class="tnl" id="navtop" aria-label="Navigation principale"></nav><span class="sp"></span>
       <button class="tbtn" id="inst" type="button" hidden>Installer l'appli</button>
       <button class="tbtn" id="thm" type="button" aria-pressed="false" title="Mode sombre"><span aria-hidden="true">◐</span><span class="vh">Mode sombre </span><span class="vh" id="thmv">désactivé</span></button></header>
-    <div class="mobnav"><button id="mobmenu" class="mbi" type="button" aria-label="Menu">☰</button><select id="mobsel" aria-label="Affaire"></select><button id="mobapp" class="mbi" type="button" aria-label="Installer l'application" title="Installer l'application">📲</button></div>
+    <div class="mobnav"><button id="mobmenu" class="mbi" type="button" aria-label="Menu">☰</button><select id="mobsel" aria-label="Affaire"></select><button id="mobq" class="mbi" type="button" aria-label="Rechercher une affaire">🔍</button><button id="mobapp" class="mbi" type="button" aria-label="Installer l'application" title="Installer l'application">📲</button></div>
     <div id="view"><div class="loading">Chargement…</div></div>
   </main>
 </div>
@@ -809,7 +809,7 @@ $('#mobsel').addEventListener('change', (e) => { if (e.target.value) location.ha
 /* mobile : ☰ ouvre les pages, 🔍 cherche une affaire (n°, nom, client) */
 const aller = (o) => { location.hash = o.v; };
 $('#mobmenu').addEventListener('click', (e) => DD.ouvrir(e.currentTarget, [['#/', 'Toutes les affaires', !cur.page && !cur.id], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/recherche', 'Recherche globale', cur.page === 'recherche'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/journal', 'Historique', cur.page === 'journal']].filter(([v]) => ADMIN || v === '#/pointer').map(([v, l, sel]) => ({ v, l, sel })), aller));
-$('#mobq').addEventListener('click', (e) => DD.ouvrir(e.currentTarget, LIST.filter((c) => c.actif !== false).map((c) => ({ l: `${c.ref_code} · ${c.nom}`, s: c.client || '', v: `#/c/${c.id}/synthese`, sel: cur.id === c.id })), aller, true));
+$('#mobq')?.addEventListener('click', (e) => DD.ouvrir(e.currentTarget, LIST.filter((c) => c.actif !== false).map((c) => ({ l: `${c.ref_code} · ${c.nom}`, s: c.client || '', v: `#/c/${c.id}/synthese`, sel: cur.id === c.id })), aller, true));
 addEventListener('hashchange', route);
 $('#addch').addEventListener('click', () => drawerChantier(null));
 
