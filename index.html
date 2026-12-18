@@ -771,7 +771,7 @@ if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $(
 addEventListener('appinstalled', () => { $('#mobapp').hidden = true; $('#inst').hidden = true; toast('Application installée'); });
 let cur = {id: null, tab: 'synthese'};
 const TABS = [['synthese', 'Synthèse'], ['fiche', 'Fiche chantier'], ['achats', 'Achats et commandes'], ['facturation', 'Facturation et trésorerie'], ['heures', 'Heures'], ['devis', 'Devis'], ['journal', 'Historique']];
-const ALIAS = {bilan: 'synthese', commandes: 'achats', tresorerie: 'facturation', raf: 'heures'};
+const ALIAS = {retro: 'achats', factclient: 'facturation', bilan: 'synthese', commandes: 'achats', tresorerie: 'facturation', raf: 'heures'};
 async function ensure(id) { if (!cache[id]) cache[id] = await loadChantier(id); return cache[id]; }
 async function route() {
   closeDrawer(true);
@@ -899,7 +899,7 @@ function renderChantier(anim) {
   $('#xls').addEventListener('click', () => exportExcel(X, R));
   $('#pdf').addEventListener('click', () => print());
   const pane = $('#pane');
-  const PARTS = {synthese: [['synthese', tSynthese], ['bilan', tBilan]], achats: [['achats', tAchats], ['commandes', tCommandes]], facturation: [['facturation', tFacturation], ['tresorerie', tTreso]], heures: [['heures', tHeures], ['raf', tRaf]], devis: [['devis', tDevis]], fiche: [['fiche', tFiche]], journal: [['journal', tJournal]]}[cur.tab];
+  const PARTS = {synthese: [['synthese', tSynthese], ['bilan', tBilan]], achats: [['retro', tRetro], ['achats', tAchats], ['commandes', tCommandes]], facturation: [['factclient', tFactClient], ['facturation', tFacturation], ['tresorerie', tTreso]], heures: [['heures', tHeures], ['raf', tRaf]], devis: [['devis', tDevis]], fiche: [['fiche', tFiche]], journal: [['journal', tJournal]]}[cur.tab];
   pane.innerHTML = PARTS.map(([k]) => `<section class="tsec" id="sec-${k}"></section>`).join('');
   PARTS.forEach(([k, f]) => f($('#sec-' + k), X, R));
   if (cur.sec) { const s = $('#sec-' + cur.sec); cur.sec = null; if (s) setTimeout(() => s.scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'start'}), 60); }
@@ -1201,6 +1201,54 @@ function drawerCmd(n) {
       const nb = (k) => f.get(k) === '' ? null : +f.get(k);
       try { await saveSaisie(cur.id, 'cmd:' + n, {famille: f.get('famille') || null, far_force: nb('far_force'), part2_famille: f.get('part2_famille') || null, part2_montant: f.get('part2_famille') ? nb('part2_montant') : null, commentaire: f.get('commentaire').trim() || null}); closeDrawer(); await apresSaisie(); } catch (e) { toast('Non enregistré : ' + e.message, true); } });
   });
+}
+
+/* ---------- Rétroplanning achats & facturation client (tables Supabase) ---------- */
+const ST_ACH = ['À commander', 'Demande de prix', 'Commandée', 'Partielle', 'Livrée', 'Annulée'];
+const FAM_ACH = ['Étude', 'Appro', 'Pose', 'RAF', 'Autre'];
+const auj = () => new Date().toISOString().slice(0, 10);
+function alerteAch(o) { if (!o.date_cible || !['À commander', 'Demande de prix'].includes(o.statut)) return false; const a = new Date(o.date_cible); a.setDate(a.getDate() - (o.delai_rappel ?? 14)); return auj() >= a.toISOString().slice(0, 10); }
+function csvDl(nom, rows, cols) { const s = [cols.join(';')].concat(rows.map(r => cols.map(c => '"' + String(r[c] ?? '').replace(/"/g, '""') + '"').join(';'))).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + s], {type: 'text/csv'})); a.download = nom; a.click(); }
+const opts = (l, v) => l.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
+const fl = (lbl, html) => `<label class="fld"><span>${lbl}</span>${html}</label>`;
+const inp = (n, v, t = 'text') => `<input class="in" type="${t}" name="${n}" value="${esc(v ?? '')}"${t === 'number' ? ' step="0.01"' : ''}>`;
+async function tRetro(pane) {
+  pane.innerHTML = '<div class="card"><div class="bar">Chargement…</div></div>';
+  const {data, error} = await db.from('commandes_achats').select('id,famille,nom,fournisseur,montant_ht,commentaire,statut,date_cible,delai_rappel,date_livraison,num_commande,num_factures').eq('chantier_id', cur.id).order('date_cible', {nullsFirst: false});
+  if (error) { pane.innerHTML = `<div class="card"><div class="bar">Erreur : ${esc(error.message)}</div></div>`; return; }
+  const L = data || [], nbA = L.filter(alerteAch).length, tot = L.filter(o => o.statut !== 'Annulée').reduce((s, o) => s + (+o.montant_ht || 0), 0);
+  const bs = (s) => `<span class="b ${{'Livrée': 'ok', 'Commandée': 'acc', 'Partielle': 'warn', 'Annulée': 'mut'}[s] || 'man'}">${esc(s)}</span>`;
+  pane.innerHTML = `<div class="card"><div class="bar"><b>Rétroplanning achats &amp; alertes</b> ${nbA ? `<span class="b bad">${nbA} alerte(s)</span>` : ''}<span class="sp"></span><button class="btn sec" id="rcsv">Export CSV</button> <button class="btn" id="radd">+ Commande</button></div><div class="tw tall"><table class="dense"><thead><tr><th>Date cible</th><th>Famille</th><th>Commande</th><th>Fournisseur</th><th class="r">Montant HT</th><th>Statut</th><th>Livraison</th><th>N° cde</th><th>Factures</th></tr></thead><tbody id="rbody">${L.map((o, i) => `<tr data-i="${i}" style="cursor:pointer"><td>${D(o.date_cible)} ${alerteAch(o) ? '<span class="b bad">⚠ à commander</span>' : ''}</td><td>${esc(o.famille || '')}</td><td>${esc(o.nom)}${o.commentaire ? `<br><small>${esc(o.commentaire)}</small>` : ''}</td><td>${esc(o.fournisseur || '')}</td><td class="r">${E(o.montant_ht)}</td><td>${bs(o.statut)}</td><td>${D(o.date_livraison)}</td><td>${esc(o.num_commande || '')}</td><td>${esc(o.num_factures || '')}</td></tr>`).join('') || '<tr><td colspan="9">Aucune commande planifiée.</td></tr>'}</tbody><tfoot><tr class="tot"><td colspan="4">Total (hors annulées)</td><td class="r">${E(tot)}</td><td colspan="4"></td></tr></tfoot></table></div><div class="ft">Alerte quand aujourd'hui ≥ date cible − délai de rappel et statut « À commander » ou « Demande de prix ». Un e-mail récapitulatif part chaque matin.</div></div>`;
+  $('#radd', pane).onclick = () => drawerAchat({statut: 'À commander', delai_rappel: 14});
+  $('#rcsv', pane).onclick = () => csvDl('commandes_' + (cur.ref_code || cur.id) + '.csv', L, ['date_cible', 'famille', 'nom', 'fournisseur', 'montant_ht', 'statut', 'delai_rappel', 'date_livraison', 'num_commande', 'num_factures', 'commentaire']);
+  $$('#rbody tr[data-i]', pane).forEach(tr => tr.onclick = () => drawerAchat(L[+tr.dataset.i]));
+}
+function drawerTable(table, o, titre, corps, lire) {
+  openDrawer(`<form id="fx" style="display:contents">${dhead(titre, o.id ? 'Modifier' : 'Nouvelle ligne')}<div class="db">${corps}</div>${dfoot(o.id ? '<button class="btn sec" type="button" id="del">Supprimer</button>' : '')}</form>`, (d) => {
+    const fin = async (p) => { const {error} = await p; if (error) return toast('Non enregistré : ' + error.message, true); closeDrawer(); toast('Enregistré'); rerender(); };
+    const del = $('#del', d); if (del) del.onclick = () => confirm('Supprimer ?') && fin(db.from(table).delete().eq('id', o.id));
+    $('#fx', d).addEventListener('submit', (ev) => { ev.preventDefault(); const f = new FormData(ev.target); const g = (k) => (f.get(k) ?? '').toString().trim() || null; const n = (k) => g(k) === null ? null : +g(k); const r = lire(g, n);
+      fin(o.id ? db.from(table).update(r).eq('id', o.id) : db.from(table).insert({...r, chantier_id: cur.id})); });
+  });
+}
+function drawerAchat(o) {
+  drawerTable('commandes_achats', o, 'Commande achat', `${fl('Famille', `<select class="in" name="famille">${opts(FAM_ACH, o.famille)}</select>`)}${fl('Nom de la commande', inp('nom', o.nom))}<div class="frow">${fl('Fournisseur', inp('fournisseur', o.fournisseur))}${fl('Montant HT', inp('montant_ht', o.montant_ht, 'number'))}</div><div class="frow">${fl('Date cible', inp('date_cible', o.date_cible, 'date'))}${fl('Rappel (jours avant)', inp('delai_rappel', o.delai_rappel ?? 14, 'number'))}</div><div class="frow">${fl('Statut', `<select class="in" name="statut">${opts(ST_ACH, o.statut)}</select>`)}${fl('Livraison', inp('date_livraison', o.date_livraison, 'date'))}</div><div class="frow">${fl('N° commande', inp('num_commande', o.num_commande))}${fl('N° factures', inp('num_factures', o.num_factures))}</div>${fl('Commentaire', `<textarea class="in" name="commentaire">${esc(o.commentaire || '')}</textarea>`)}`,
+    (g, n) => ({famille: g('famille'), nom: g('nom') || 'Commande', fournisseur: g('fournisseur'), montant_ht: n('montant_ht'), date_cible: g('date_cible'), delai_rappel: n('delai_rappel') ?? 14, statut: g('statut'), date_livraison: g('date_livraison'), num_commande: g('num_commande'), num_factures: g('num_factures'), commentaire: g('commentaire'), modifie_le: new Date().toISOString()}));
+}
+async function tFactClient(pane) {
+  pane.innerHTML = '<div class="card"><div class="bar">Chargement…</div></div>';
+  const {data, error} = await db.from('facturations_client').select('id,nom,numero,date_facture,echeance,statut,type,montant_ht,encaissement,reste_ttc').eq('chantier_id', cur.id).order('date_facture');
+  if (error) { pane.innerHTML = `<div class="card"><div class="bar">Erreur : ${esc(error.message)}</div></div>`; return; }
+  const L = data || [], sg = (o) => (o.type === 'Avoir' ? -1 : 1) * (+o.montant_ht || 0), tot = L.reduce((s, o) => s + sg(o), 0), reste = L.reduce((s, o) => s + (+o.reste_ttc || 0), 0);
+  const retard = (o) => o.encaissement !== 'Payée' && o.echeance && o.echeance < auj();
+  pane.innerHTML = `<div class="card"><div class="bar"><b>Facturation client</b><span class="sp"></span><button class="btn sec" id="fcsv">Export CSV</button> <button class="btn" id="fadd">+ Facture</button></div><div class="tw tall"><table class="dense"><thead><tr><th>Date</th><th>N°</th><th>Nom</th><th>Type</th><th>Statut</th><th class="r">Montant HT</th><th>Échéance</th><th>Encaissement</th><th class="r">Reste TTC</th></tr></thead><tbody id="fbody">${L.map((o, i) => `<tr data-i="${i}" style="cursor:pointer"><td>${D(o.date_facture)}</td><td>${esc(o.numero || '')}</td><td>${esc(o.nom || '')}</td><td>${esc(o.type || '')}</td><td>${esc(o.statut || '')}</td><td class="r">${E(sg(o))}</td><td>${D(o.echeance)} ${retard(o) ? '<span class="b bad">en retard</span>' : ''}</td><td><span class="b ${o.encaissement === 'Payée' ? 'ok' : 'warn'}">${esc(o.encaissement || 'En attente')}</span></td><td class="r">${E(o.reste_ttc)}</td></tr>`).join('') || '<tr><td colspan="9">Aucune facture.</td></tr>'}</tbody><tfoot><tr class="tot"><td colspan="5">Total</td><td class="r">${E(tot)}</td><td colspan="2"></td><td class="r">${E(reste)}</td></tr></tfoot></table></div></div>`;
+  $('#fadd', pane).onclick = () => drawerFact({type: 'Situation', encaissement: 'En attente', statut: 'Émise'});
+  $('#fcsv', pane).onclick = () => csvDl('factures_' + (cur.ref_code || cur.id) + '.csv', L, ['date_facture', 'numero', 'nom', 'type', 'statut', 'montant_ht', 'echeance', 'encaissement', 'reste_ttc']);
+  $$('#fbody tr[data-i]', pane).forEach(tr => tr.onclick = () => drawerFact(L[+tr.dataset.i]));
+}
+function drawerFact(o) {
+  drawerTable('facturations_client', o, 'Facture client', `${fl('Nom', inp('nom', o.nom))}<div class="frow">${fl('N°', inp('numero', o.numero))}${fl('Type', `<select class="in" name="type">${opts(['Situation', 'Avoir'], o.type)}</select>`)}</div><div class="frow">${fl('Date', inp('date_facture', o.date_facture, 'date'))}${fl('Échéance', inp('echeance', o.echeance, 'date'))}</div><div class="frow">${fl('Statut', `<select class="in" name="statut">${opts(['Brouillon', 'Émise', 'Validée'], o.statut)}</select>`)}${fl('Montant HT', inp('montant_ht', o.montant_ht, 'number'))}</div><div class="frow">${fl('Encaissement', `<select class="in" name="encaissement">${opts(['En attente', 'Payée'], o.encaissement)}</select>`)}${fl('Reste TTC', inp('reste_ttc', o.reste_ttc, 'number'))}</div>`,
+    (g, n) => ({nom: g('nom'), numero: g('numero'), type: g('type'), date_facture: g('date_facture'), echeance: g('echeance'), statut: g('statut'), montant_ht: n('montant_ht'), encaissement: g('encaissement'), reste_ttc: n('reste_ttc')}));
 }
 
 /* ---------- Facturation ---------- */
