@@ -786,6 +786,7 @@ async function route() {
     cur = {id: h[1], tab, sec: ALIAS[h[2]] ? h[2] : null}; renderChantier(true);
   } else if (h[0] === 'heures' || h[0] === 'pointer') { cur = {id: null, page: 'pointer'}; renderPointer(); }
   else if (h[0] === 'pilotage') { cur = {id: null, page: 'pilotage'}; renderNav(); await renderPilotage(); }
+  else if (h[0] === 'achats') { cur = {id: null, page: 'achats'}; renderNav(); await renderPlanning(); }
   else if (h[0] === 'rapport') { cur = {id: null, page: 'rapport'}; renderNav(); renderRapport(h[1]); }
   else if (h[0] === 'journal') { cur = {id: null, page: 'journal'}; renderNav(); renderJournalG(); }
   else if (h[0] === 'recherche') { cur = {id: null, page: 'recherche'}; renderRecherche(decodeURIComponent(h.slice(1).join('/'))); }
@@ -794,9 +795,9 @@ async function route() {
 }
 function renderNav() {
   const item = (c) => { const X = cache[c.id]; const K = X ? calc(X).K : (HOME && HOME.rows && (HOME.rows.find((r) => r.id === c.id) || {}).K); return `<a href="#/c/${c.id}/${cur.id === c.id ? cur.tab : 'synthese'}" class="${cur.id === c.id ? 'on' : ''}" data-s="${cleS(c)}" title="${esc(c.ref_code)} · ${esc(c.nom)}"><span class="rf">${esc(c.ref_code)}</span><span class="nm">${esc(c.nom)}</span>${K ? `<span class="mg${K.marge < 0 ? ' neg' : ''}">${P(K.mpct)}</span>` : ''}</a>`; };
-  $('#navtop').innerHTML = [['#/', 'Affaires', !cur.page], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/journal', 'Historique', cur.page === 'journal'], ['#/recherche', 'Recherche', cur.page === 'recherche']].filter(([h]) => ADMIN || h === '#/pointer').map(([h, l, on]) => `<a href="${h}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${l}</a>`).join('');
+  $('#navtop').innerHTML = [['#/', 'Affaires', !cur.page], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/achats', 'Planning achats', cur.page === 'achats'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/journal', 'Historique', cur.page === 'journal'], ['#/recherche', 'Recherche', cur.page === 'recherche']].filter(([h]) => ADMIN || h === '#/pointer').map(([h, l, on]) => `<a href="${h}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${l}</a>`).join('');
   $('#nav').innerHTML = LIST.filter((c) => c.actif !== false).map(item).join('') || '<div style="padding:8px 10px;font-size:12.5px">Aucune affaire</div>';
-  $('#mobsel').innerHTML = !ADMIN ? '<option value="#/pointer" selected>Pointage des heures</option>' : `<option value="" hidden${cur.id ? '' : ' selected'}>${({pilotage: 'Tableau de bord', recherche: 'Recherche globale', pointer: 'Pointage des heures', rapport: 'Rapport mensuel', journal: 'Historique des modifications'})[cur.page] || 'Choisir une affaire…'}</option>` + LIST.filter((c) => c.actif !== false || cur.id === c.id).map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
+  $('#mobsel').innerHTML = !ADMIN ? '<option value="#/pointer" selected>Pointage des heures</option>' : `<option value="" hidden${cur.id ? '' : ' selected'}>${({pilotage: 'Tableau de bord', achats: 'Planning achats', recherche: 'Recherche globale', pointer: 'Pointage des heures', rapport: 'Rapport mensuel', journal: 'Historique des modifications'})[cur.page] || 'Choisir une affaire…'}</option>` + LIST.filter((c) => c.actif !== false || cur.id === c.id).map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
   filtrer();
 }
 /* recherche d'affaire (n°, nom, client) : filtre le menu et le tableau d'accueil ; Entrée ouvre la 1re */
@@ -808,7 +809,7 @@ document.addEventListener('keydown', (e) => { if (e.key === '/' && !e.target.clo
 $('#mobsel').addEventListener('change', (e) => { if (e.target.value) location.hash = e.target.value; });
 /* mobile : ☰ ouvre les pages, 🔍 cherche une affaire (n°, nom, client) */
 const aller = (o) => { location.hash = o.v; };
-$('#mobmenu').addEventListener('click', (e) => DD.ouvrir(e.currentTarget, [['#/', 'Toutes les affaires', !cur.page && !cur.id], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/recherche', 'Recherche globale', cur.page === 'recherche'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/journal', 'Historique', cur.page === 'journal']].filter(([v]) => ADMIN || v === '#/pointer').map(([v, l, sel]) => ({ v, l, sel })), aller));
+$('#mobmenu').addEventListener('click', (e) => DD.ouvrir(e.currentTarget, [['#/', 'Toutes les affaires', !cur.page && !cur.id], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/achats', 'Planning achats', cur.page === 'achats'], ['#/recherche', 'Recherche globale', cur.page === 'recherche'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/journal', 'Historique', cur.page === 'journal']].filter(([v]) => ADMIN || v === '#/pointer').map(([v, l, sel]) => ({ v, l, sel })), aller));
 $('#mobq')?.addEventListener('click', (e) => DD.ouvrir(e.currentTarget, LIST.filter((c) => c.actif !== false).map((c) => ({ l: `${c.ref_code} · ${c.nom}`, s: c.client || '', v: `#/c/${c.id}/synthese`, sel: cur.id === c.id })), aller, true));
 addEventListener('hashchange', route);
 $('#addch').addEventListener('click', () => drawerChantier(null));
@@ -1212,16 +1213,68 @@ function csvDl(nom, rows, cols) { const s = [cols.join(';')].concat(rows.map(r =
 const opts = (l, v) => l.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
 const fl = (lbl, html) => `<label class="fld"><span>${lbl}</span>${html}</label>`;
 const inp = (n, v, t = 'text') => `<input class="in" type="${t}" name="${n}" value="${esc(v ?? '')}"${t === 'number' ? ' step="0.01"' : ''}>`;
-async function tRetro(pane) {
+const COLS_ACH = 'id,chantier_id,type_devis,famille,nom,quantite,unite,prix_unitaire,montant_ht,fournisseur,commentaire,statut,date_cible,delai_rappel,date_livraison,num_commande,num_factures';
+const TYPES_DEVIS = ['Cde de base', 'Avenant 1', 'Avenant 2', 'Avenant 3', 'Avenant 4'];
+const attente = (o) => ['À commander', 'Demande de prix'].includes(o.statut);
+const retardAch = (o) => attente(o) && !!o.date_cible && o.date_cible < auj();
+const badgeSt = (s) => `<span class="b ${{'Livrée': 'ok', 'Commandée': 'acc', 'Partielle': 'warn', 'Annulée': 'mut'}[s] || 'man'}">${esc(s)}</span>`;
+const badgeAl = (o) => retardAch(o) ? ' <span class="b bad">en retard</span>' : alerteAch(o) ? ' <span class="b warn">à commander</span>' : '';
+const somme = (L) => r2(L.filter((o) => o.statut !== 'Annulée').reduce((s, o) => s + (+o.montant_ht || 0), 0));
+const CSV_ACH = ['type_devis', 'famille', 'nom', 'quantite', 'unite', 'prix_unitaire', 'montant_ht', 'fournisseur', 'date_cible', 'delai_rappel', 'statut', 'date_livraison', 'num_commande', 'num_factures', 'commentaire'];
+async function tRetro(pane, X, R) {
   pane.innerHTML = '<div class="card"><div class="bar">Chargement…</div></div>';
-  const {data, error} = await db.from('commandes_achats').select('id,famille,nom,fournisseur,montant_ht,commentaire,statut,date_cible,delai_rappel,date_livraison,num_commande,num_factures').eq('chantier_id', cur.id).order('date_cible', {nullsFirst: false});
+  const {data, error} = await db.from('commandes_achats').select(COLS_ACH).eq('chantier_id', cur.id).order('date_cible', {nullsFirst: false});
   if (error) { pane.innerHTML = `<div class="card"><div class="bar">Erreur : ${esc(error.message)}</div></div>`; return; }
-  const L = data || [], nbA = L.filter(alerteAch).length, tot = L.filter(o => o.statut !== 'Annulée').reduce((s, o) => s + (+o.montant_ht || 0), 0);
-  const bs = (s) => `<span class="b ${{'Livrée': 'ok', 'Commandée': 'acc', 'Partielle': 'warn', 'Annulée': 'mut'}[s] || 'man'}">${esc(s)}</span>`;
-  pane.innerHTML = `<div class="card"><div class="bar"><b>Rétroplanning achats &amp; alertes</b> ${nbA ? `<span class="b bad">${nbA} alerte(s)</span>` : ''}<span class="sp"></span><button class="btn sec" id="rcsv">Export CSV</button> <button class="btn" id="radd">+ Commande</button></div><div class="tw tall"><table class="dense"><thead><tr><th>Date cible</th><th>Famille</th><th>Commande</th><th>Fournisseur</th><th class="r">Montant HT</th><th>Statut</th><th>Livraison</th><th>N° cde</th><th>Factures</th></tr></thead><tbody id="rbody">${L.map((o, i) => `<tr data-i="${i}" style="cursor:pointer"><td>${D(o.date_cible)} ${alerteAch(o) ? '<span class="b bad">⚠ à commander</span>' : ''}</td><td>${esc(o.famille || '')}</td><td>${esc(o.nom)}${o.commentaire ? `<br><small>${esc(o.commentaire)}</small>` : ''}</td><td>${esc(o.fournisseur || '')}</td><td class="r">${E(o.montant_ht)}</td><td>${bs(o.statut)}</td><td>${D(o.date_livraison)}</td><td>${esc(o.num_commande || '')}</td><td>${esc(o.num_factures || '')}</td></tr>`).join('') || '<tr><td colspan="9">Aucune commande planifiée.</td></tr>'}</tbody><tfoot><tr class="tot"><td colspan="4">Total (hors annulées)</td><td class="r">${E(tot)}</td><td colspan="4"></td></tr></tfoot></table></div><div class="ft">Alerte quand aujourd'hui ≥ date cible − délai de rappel et statut « À commander » ou « Demande de prix ». Un e-mail récapitulatif part chaque matin.</div></div>`;
-  $('#radd', pane).onclick = () => drawerAchat({statut: 'À commander', delai_rappel: 14});
-  $('#rcsv', pane).onclick = () => csvDl('commandes_' + (cur.ref_code || cur.id) + '.csv', L, ['date_cible', 'famille', 'nom', 'fournisseur', 'montant_ht', 'statut', 'delai_rappel', 'date_livraison', 'num_commande', 'num_factures', 'commentaire']);
-  $$('#rbody tr[data-i]', pane).forEach(tr => tr.onclick = () => drawerAchat(L[+tr.dataset.i]));
+  const L = data || [], nbA = L.filter(alerteAch).length, fams = [...new Set([...R.famsDevis, ...L.map((o) => o.famille || 'Sans famille')])];
+  const lignesFam = fams.map((fa) => { const l = L.filter((o) => (o.famille || 'Sans famille') === fa), F = R.FA.find((x) => x.famille === fa) || R.FB.find((x) => x.famille === fa) || {};
+    return {fa, l, budget: F.budget || 0, deb: somme(l), cmd: F.cmd || 0, fac: F.fa || 0, al: l.filter(alerteAch).length}; });
+  const T = (k) => r2(lignesFam.reduce((s, x) => s + x[k], 0));
+  pane.innerHTML = `<div class="kpis">${kpi('Budget achats du devis', E0(T('budget')), 'Part appro, base et avenants')}${kpi('Débours prévus', E0(T('deb')), T('budget') ? P(T('deb') / T('budget')) + ' du budget' : '', T('deb') > T('budget') && T('budget') > 0, true)}${kpi('Commandé Graneet', E0(T('cmd')), 'Facturé ' + E0(T('fac')))}${kpi('Alertes d\'achat', String(nbA), L.filter(retardAch).length + ' en retard')}</div>
+  <div class="card"><div class="hd"><h2>Débours par famille</h2><span class="sub">Prévu comparé au budget du devis et à Graneet</span></div><div class="tw"><table class="dense"><thead><tr><th class="l">Famille</th><th>Budget devis</th><th>Débours prévus</th><th>Écart</th><th>Commandé</th><th>Facturé</th></tr></thead><tbody>${lignesFam.map((x) => `<tr><td class="l">${esc(x.fa)}${x.al ? ` <span class="b bad">${x.al}</span>` : ''}</td><td>${E(x.budget)}</td><td>${E(x.deb)}</td><td${sgn(x.budget - x.deb)}>${E(r2(x.budget - x.deb))}</td><td>${E(x.cmd)}</td><td>${E(x.fac)}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Aucune famille.</td></tr>'}</tbody></table></div></div>
+  <div class="card"><div class="bar"><b>Détail des débours et dates d'achat</b><span class="sp"></span><button class="btn sec" type="button" id="rgen" title="Une ligne par famille du devis encore absente, au montant de la part appro">Reprendre le devis</button> <label class="btn sec" style="cursor:pointer">Importer Excel/CSV<input type="file" id="rimp" accept=".xlsx,.xlsm,.xls,.csv" hidden></label> <button class="btn sec" type="button" id="rcsv">Export CSV</button> <button class="btn" type="button" id="radd">+ Débours</button></div><div class="tw tall"><table class="dense"><thead><tr><th>Date d'achat</th><th class="l">Famille</th><th class="l">Désignation</th><th>Qté × PU</th><th>Montant HT</th><th class="l">Fournisseur</th><th>Statut</th><th>Livraison</th><th>N° cde</th></tr></thead><tbody id="rbody">${L.map((o, i) => `<tr data-i="${i}" style="cursor:pointer"><td>${D(o.date_cible)}${badgeAl(o)}</td><td class="l">${esc(o.famille || '')}${o.type_devis && o.type_devis !== 'Cde de base' ? ` <span class="b warn">${esc(o.type_devis)}</span>` : ''}</td><td class="l">${esc(o.nom)}${o.commentaire ? `<br><small>${esc(o.commentaire)}</small>` : ''}</td><td>${o.quantite != null && o.prix_unitaire != null ? `${fr(+o.quantite, 2)} ${esc(o.unite || '')} × ${E(+o.prix_unitaire)}` : '—'}</td><td>${E(o.montant_ht)}</td><td class="l">${esc(o.fournisseur || '')}</td><td>${badgeSt(o.statut)}</td><td>${D(o.date_livraison)}</td><td>${esc(o.num_commande || '')}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">Aucun débours saisi. Commencez par « Reprendre le devis ».</td></tr>'}</tbody><tfoot><tr class="tot"><td colspan="4">Total (hors annulées)</td><td>${E(somme(L))}</td><td colspan="4"></td></tr></tfoot></table></div><div class="ft">Alerte quand aujourd'hui atteint la date d'achat moins le délai de rappel, tant que le statut est « À commander » ou « Demande de prix ». Destinataires du récap mail : page <a href="#/achats">Planning achats</a>.</div></div>`;
+  $('#radd', pane).onclick = () => drawerAchat({statut: 'À commander', delai_rappel: 14, type_devis: 'Cde de base'}, R.famsDevis);
+  $('#rcsv', pane).onclick = () => csvDl('debours_' + (X.ch.ref_code || cur.id) + '.csv', L, CSV_ACH);
+  $$('#rbody tr[data-i]', pane).forEach((tr) => tr.onclick = () => drawerAchat(L[+tr.dataset.i], R.famsDevis));
+  $('#rgen', pane).onclick = () => reprendreDevis(X, L);
+  $('#rimp', pane).onchange = (e) => e.target.files[0] && importerDebours(e.target.files[0], L);
+}
+async function ajouterDebours(rows, question) {
+  if (!rows.length) return toast('Rien à ajouter : ces lignes existent déjà.');
+  if (!confirm(question)) return;
+  const {error} = await db.from('commandes_achats').insert(rows.map((r) => Object.assign({chantier_id: cur.id, statut: 'À commander', delai_rappel: 14}, r)));
+  if (error) return toast('Non enregistré : ' + error.message, true);
+  toast(rows.length + ' débours ajoutés'); rerender();
+}
+function reprendreDevis(X, L) {
+  const deja = new Set(L.map((o) => nrm((o.type_devis || 'Cde de base') + '|' + (o.famille || '')))), G = new Map();
+  for (const d of X.devis) { if (!d.famille) continue; const k = nrm(d.type + '|' + d.famille); if (deja.has(k)) continue; const g = G.get(k) || {type_devis: d.type, famille: d.famille, nom: d.famille, montant_ht: 0}; g.montant_ht = r2(g.montant_ht + (+d.appro || 0)); G.set(k, g); }
+  const rows = [...G.values()].filter((g) => g.montant_ht);
+  ajouterDebours(rows, `Ajouter ${rows.length} débours depuis le devis (${E(somme(rows))}) ? Les dates d'achat seront à compléter.`);
+}
+async function importerDebours(file, L) {
+  try {
+    let T;
+    if (/\.xls[xm]?$/i.test(file.name)) { const XL = await loadXLSX(), wb = XL.read(await file.arrayBuffer(), {cellDates: true}); const n = wb.SheetNames.find((x) => /d[ée]bours/i.test(x)) || wb.SheetNames.find((x) => /fiche devis/i.test(x)) || wb.SheetNames[0]; T = XL.utils.sheet_to_json(wb.Sheets[n], {header: 1, raw: true, defval: ''}); }
+    else T = await lireFichier(file);
+    const h = T.findIndex((r) => r.some((c) => nrm(String(c)).includes('famille')));
+    if (h < 0) return toast('Aucune colonne « Famille » trouvée dans ce fichier.', true);
+    const H = T[h].map((c) => nrm(String(c))), col = (...m) => H.findIndex((x) => m.some((k) => x.includes(nrm(k))));
+    const I = {fam: col('famille'), nom: col('designation', 'nom'), q: col('qte', 'quantite'), u: H.findIndex((x) => x === 'unite' || x === 'unit'), pu: col('prix unitaire'), m: col('montant', 'total'), appro: col('appro'), four: col('fournisseur'), date: col('date_cible', 'date d\'achat', 'date achat', 'date prevue'), type: col('type'), com: col('commentaire')};
+    /* fiche devis : les prix sont des prix de vente, le débours est la part appro */
+    const fiche = I.appro >= 0;
+    const nb = (v) => { const n = typeof v === 'number' ? v : +String(v).replace(/[\s€]/g, '').replace(',', '.'); return String(v).trim() === '' || isNaN(n) ? null : n; };
+    const cle = (o) => nrm([o.type_devis, o.famille, o.nom, o.montant_ht].join('|')), deja = new Set(L.map(cle)), rows = [];
+    for (const r of T.slice(h + 1)) {
+      const g = (i) => i < 0 ? '' : r[i] ?? '', famille = String(g(I.fam)).trim(); if (!famille) continue;
+      const quantite = fiche ? null : nb(g(I.q)), prix_unitaire = fiche ? null : nb(g(I.pu));
+      const montant = fiche ? nb(g(I.appro)) : (nb(g(I.m)) ?? (quantite != null && prix_unitaire != null ? quantite * prix_unitaire : null));
+      if (!montant) continue;
+      const dt = versDate(g(I.date));
+      const o = {type_devis: String(g(I.type)).trim() || 'Cde de base', famille, nom: String(g(I.nom)).trim() || famille, quantite, unite: fiche ? null : String(g(I.u)).trim() || null, prix_unitaire, montant_ht: r2(montant), fournisseur: String(g(I.four)).trim() || null, date_cible: dt ? dt.toISOString().slice(0, 10) : null, commentaire: String(g(I.com)).trim() || null};
+      if (!deja.has(cle(o))) rows.push(o);
+    }
+    ajouterDebours(rows, `Importer ${rows.length} débours (${E(somme(rows))}) depuis « ${file.name} » ?`);
+  } catch (e) { toast('Import impossible : ' + e.message, true); }
 }
 function drawerTable(table, o, titre, corps, lire) {
   openDrawer(`<form id="fx" style="display:contents">${dhead(titre, o.id ? 'Modifier' : 'Nouvelle ligne')}<div class="db">${corps}</div>${dfoot(o.id ? '<button class="btn sec" type="button" id="del">Supprimer</button>' : '')}</form>`, (d) => {
@@ -1231,9 +1284,49 @@ function drawerTable(table, o, titre, corps, lire) {
       fin(o.id ? db.from(table).update(r).eq('id', o.id) : db.from(table).insert({...r, chantier_id: cur.id})); });
   });
 }
-function drawerAchat(o) {
-  drawerTable('commandes_achats', o, 'Commande achat', `${fl('Famille', `<select class="in" name="famille">${opts(FAM_ACH, o.famille)}</select>`)}${fl('Nom de la commande', inp('nom', o.nom))}<div class="frow">${fl('Fournisseur', inp('fournisseur', o.fournisseur))}${fl('Montant HT', inp('montant_ht', o.montant_ht, 'number'))}</div><div class="frow">${fl('Date cible', inp('date_cible', o.date_cible, 'date'))}${fl('Rappel (jours avant)', inp('delai_rappel', o.delai_rappel ?? 14, 'number'))}</div><div class="frow">${fl('Statut', `<select class="in" name="statut">${opts(ST_ACH, o.statut)}</select>`)}${fl('Livraison', inp('date_livraison', o.date_livraison, 'date'))}</div><div class="frow">${fl('N° commande', inp('num_commande', o.num_commande))}${fl('N° factures', inp('num_factures', o.num_factures))}</div>${fl('Commentaire', `<textarea class="in" name="commentaire">${esc(o.commentaire || '')}</textarea>`)}`,
-    (g, n) => ({famille: g('famille'), nom: g('nom') || 'Commande', fournisseur: g('fournisseur'), montant_ht: n('montant_ht'), date_cible: g('date_cible'), delai_rappel: n('delai_rappel') ?? 14, statut: g('statut'), date_livraison: g('date_livraison'), num_commande: g('num_commande'), num_factures: g('num_factures'), commentaire: g('commentaire'), modifie_le: new Date().toISOString()}));
+function drawerAchat(o, fams = []) {
+  drawerTable('commandes_achats', o, 'Débours', `<div class="frow">${fl('Type', `<select class="in" name="type_devis">${opts(TYPES_DEVIS, o.type_devis)}</select>`)}${fl('Famille', `<input class="in" name="famille" list="afams" required value="${esc(o.famille || '')}"><datalist id="afams">${fams.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>`)}</div>${fl('Désignation', inp('nom', o.nom))}<div class="frow">${fl('Quantité', inp('quantite', o.quantite, 'number'))}${fl('Unité', inp('unite', o.unite))}</div><div class="frow">${fl('Prix unitaire HT', inp('prix_unitaire', o.prix_unitaire, 'number'))}${fl('Montant HT', inp('montant_ht', o.montant_ht, 'number'))}</div>${fl('Fournisseur', inp('fournisseur', o.fournisseur))}<div class="frow">${fl('Date d\'achat prévue', inp('date_cible', o.date_cible, 'date'))}${fl('Rappel (jours avant)', inp('delai_rappel', o.delai_rappel ?? 14, 'number'))}</div><div class="frow">${fl('Statut', `<select class="in" name="statut">${opts(ST_ACH, o.statut)}</select>`)}${fl('Livraison', inp('date_livraison', o.date_livraison, 'date'))}</div><div class="frow">${fl('N° commande', inp('num_commande', o.num_commande))}${fl('N° factures', inp('num_factures', o.num_factures))}</div>${fl('Commentaire', `<textarea class="in" name="commentaire">${esc(o.commentaire || '')}</textarea>`)}`,
+    (g, n) => ({type_devis: g('type_devis') || 'Cde de base', famille: g('famille'), nom: g('nom') || g('famille') || 'Débours', quantite: n('quantite'), unite: g('unite'), prix_unitaire: n('prix_unitaire'), montant_ht: n('quantite') !== null && n('prix_unitaire') !== null ? r2(n('quantite') * n('prix_unitaire')) : n('montant_ht'), fournisseur: g('fournisseur'), date_cible: g('date_cible'), delai_rappel: n('delai_rappel') ?? 14, statut: g('statut'), date_livraison: g('date_livraison'), num_commande: g('num_commande'), num_factures: g('num_factures'), commentaire: g('commentaire'), modifie_le: new Date().toISOString()}));
+}
+
+/* ---------- Planning achats, toutes affaires ---------- */
+const plan = {ch: '', fam: '', per: 'tout'};
+async function renderPlanning() {
+  view.innerHTML = SK('Chargement du planning…');
+  let L, dest;
+  try {
+    [L, dest] = await Promise.all([q(db.from('commandes_achats').select(COLS_ACH).order('date_cible', {nullsFirst: false})), q(db.from('parametres').select('valeur').eq('cle', 'emails_notification'))]);
+  } catch (e) { view.innerHTML = `<div class="loading">Planning indisponible : ${esc(e.message)}</div>`; return; }
+  if (cur.page !== 'achats') return;
+  const nomCh = new Map(LIST.map((c) => [c.id, c])), mails = (dest[0] && dest[0].valeur) || [];
+  const dans = (j) => { const d = new Date(); d.setDate(d.getDate() + j); return d.toISOString().slice(0, 10); };
+  const now = new Date(), mois = Array.from({length: 7}, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth() + i, 1); return [d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), d.toLocaleDateString('fr-FR', {month: 'short', year: '2-digit'})]; });
+  const fams = [...new Set(L.map((o) => o.famille).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'fr'));
+  const sel = (id, v, list) => `<select class="in" id="${id}" style="width:auto;max-width:240px">${list.map(([k, l]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  const draw = () => {
+    const F = L.filter((o) => o.statut !== 'Annulée' && (!plan.ch || o.chantier_id === plan.ch) && (!plan.fam || o.famille === plan.fam));
+    const A = F.filter(attente), V = A.filter((o) => plan.per === 'tout' ? true : plan.per === 'retard' ? retardAch(o) : plan.per === 'sans' ? !o.date_cible : !!o.date_cible && o.date_cible <= dans(+plan.per));
+    const ret = F.filter(retardAch), d30 = A.filter((o) => o.date_cible && o.date_cible >= auj() && o.date_cible <= dans(30)), sans = A.filter((o) => !o.date_cible);
+    const ids = [...new Set(F.map((o) => o.chantier_id))].sort((x, y) => String((nomCh.get(x) || {}).ref_code).localeCompare(String((nomCh.get(y) || {}).ref_code)));
+    const cell = (l) => { if (!l.length) return '<td></td>'; const c = l.some(retardAch) ? 'bad' : l.some(alerteAch) ? 'warn' : l.some(attente) ? 'acc' : 'ok'; return `<td><span class="b ${c}" title="${esc(l.map((o) => D(o.date_cible) + ' · ' + o.nom + ' · ' + E(o.montant_ht)).join('\n'))}">${E0(somme(l))} · ${l.length}</span></td>`; };
+    const lien = (id) => { const c = nomCh.get(id) || {}; return `<a class="aff" href="#/c/${id}/achats"><span class="rf">${esc(c.ref_code)}</span>${esc(c.nom)}</a>`; };
+    $('#plz').innerHTML = `<div class="kpis">${kpi('En retard', E0(somme(ret)), ret.length + ' achats', ret.length > 0, true)}${kpi('À acheter sous 30 jours', E0(somme(d30)), d30.length + ' achats')}${kpi('Sans date prévue', E0(somme(sans)), sans.length + ' achats à planifier')}${kpi('Débours prévus', E0(somme(F)), F.length + ' lignes')}</div>
+    <div class="card"><div class="hd"><h2>Frise des achats</h2><span class="sub">Montant et nombre de lignes par mois. Rouge : en retard, orange : à commander, vert : commandé.</span></div><div class="tw"><table class="dense"><thead><tr><th class="l">Affaire</th><th>Avant</th>${mois.map(([, l]) => `<th>${l}</th>`).join('')}<th>Après</th><th>Sans date</th></tr></thead><tbody>${ids.map((id) => { const l = F.filter((o) => o.chantier_id === id), m = (o) => String(o.date_cible || '').slice(0, 7); return `<tr><td class="l af">${lien(id)}</td>${cell(l.filter((o) => o.date_cible && m(o) < mois[0][0]))}${mois.map(([k]) => cell(l.filter((o) => m(o) === k))).join('')}${cell(l.filter((o) => m(o) > mois[6][0]))}${cell(l.filter((o) => !o.date_cible))}</tr>`; }).join('') || '<tr><td colspan="11" class="empty">Aucun débours saisi.</td></tr>'}</tbody></table></div></div>
+    <div class="card"><div class="bar"><b>Achats restant à passer</b><span class="sp"></span><button class="btn sec" type="button" id="pcsv">Export CSV</button></div><div class="tw tall"><table class="dense"><thead><tr><th>Date d'achat</th><th class="l">Affaire</th><th class="l">Famille</th><th class="l">Désignation</th><th>Montant HT</th><th class="l">Fournisseur</th><th>Statut</th></tr></thead><tbody>${V.map((o) => `<tr><td>${D(o.date_cible)}${badgeAl(o)}</td><td class="l af">${lien(o.chantier_id)}</td><td class="l">${esc(o.famille || '')}</td><td class="l">${esc(o.nom)}</td><td>${E(o.montant_ht)}</td><td class="l">${esc(o.fournisseur || '')}</td><td>${badgeSt(o.statut)}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Aucun achat dans ce filtre.</td></tr>'}</tbody></table></div></div>`;
+    $('#pcsv').onclick = () => csvDl('planning_achats.csv', V.map((o) => Object.assign({affaire: (nomCh.get(o.chantier_id) || {}).ref_code}, o)), ['affaire', ...CSV_ACH]);
+  };
+  view.innerHTML = `<div class="top"><div class="crumb">Groupe TIB</div><div class="th"><h1>Planning achats<div class="meta">Débours à acheter, toutes affaires</div></h1></div><div style="height:16px"></div></div><div class="content">
+    <div class="card"><div class="bar">${sel('pch', plan.ch, [['', 'Toutes les affaires'], ...LIST.filter((c) => L.some((o) => o.chantier_id === c.id)).map((c) => [c.id, c.ref_code + ' · ' + c.nom])])} ${sel('pfam', plan.fam, [['', 'Toutes les familles'], ...fams.map((x) => [x, x])])} ${sel('pper', plan.per, [['tout', 'Toutes les dates'], ['retard', 'En retard'], ['14', 'Sous 14 jours'], ['30', 'Sous 30 jours'], ['90', 'Sous 90 jours'], ['sans', 'Sans date']])}</div></div>
+    <div id="plz"></div>
+    <div class="card"><div class="hd"><h2>Destinataires du récap du lundi</h2><span class="sub">Une adresse par ligne</span></div><div class="bd"><textarea class="in" id="pmails" rows="3" style="width:100%;max-width:420px">${esc(mails.join('\n'))}</textarea><div style="margin-top:8px"><button class="btn" type="button" id="pmsave">Enregistrer les adresses</button></div></div></div></div>`;
+  [['pch', 'ch'], ['pfam', 'fam'], ['pper', 'per']].forEach(([id, k]) => $('#' + id).onchange = (e) => { plan[k] = e.target.value; draw(); });
+  $('#pmsave').onclick = async () => {
+    const v = $('#pmails').value.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean), faux = v.filter((x) => !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(x));
+    if (faux.length) return toast('Adresse invalide : ' + faux[0], true);
+    const {error} = await db.from('parametres').upsert({cle: 'emails_notification', valeur: v, modifie_le: new Date().toISOString()});
+    toast(error ? 'Non enregistré : ' + error.message : 'Destinataires enregistrés', !!error);
+  };
+  draw();
 }
 async function tFactClient(pane) {
   pane.innerHTML = '<div class="card"><div class="bar">Chargement…</div></div>';
