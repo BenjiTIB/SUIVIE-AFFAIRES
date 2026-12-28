@@ -1915,7 +1915,7 @@ function lineChart(el, series, opt = {}) {
 
 // Connexion désactivée temporairement : passer à true pour la réactiver
 // (et supprimer les policies anon_temp_* dans Supabase).
-const AUTH_ACTIVE = false;
+const AUTH_ACTIVE = true;
 (async () => {
   if (!AUTH_ACTIVE) { ADMIN = true; route(); return; }
   const { data: { session } } = await db.auth.getSession();
