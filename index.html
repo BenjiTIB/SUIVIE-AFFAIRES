@@ -606,6 +606,48 @@ html:not([data-theme=dark]) tbody tr:hover td{background:#f5eee2}
 #pmails{width:100%;max-width:460px;min-height:110px}
 @media(max-width:820px){#view>.content:has(>.kpis:first-child),#view>.content:has(>.card:first-child){margin-top:-40px}}
 .content .tsec>.card+.card,.content .tsec>.card+.g2,.content .tsec>.g2+.card,#plz>*+.card{margin-top:18px}
+/* ===== fiche FTM ===== */
+.ftm-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.fl{display:flex;flex-direction:column;gap:5px;min-width:0}.fl.large{grid-column:1/-1}
+.fl>span{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.fl input,.fl select,.fl textarea{width:100%;box-sizing:border-box;min-height:40px;padding:8px 11px;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;transition:border-color .15s,box-shadow .15s}
+.fl textarea{resize:vertical}
+.fl input:focus,.fl select:focus,.fl textarea:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+#ftmt>.card+.card{margin-top:18px}
+.ftm-fin{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap;margin:14px 0 18px;font-size:12.5px;color:var(--mut)}
+.ftm-portes{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.porte{display:flex;flex-direction:column;gap:8px;text-align:left;padding:14px;font:inherit;color:var(--ink);cursor:pointer;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:8px;transition:transform .25s var(--sortie),box-shadow .25s;animation:monte .45s var(--sortie) backwards;animation-delay:calc(var(--i)*45ms)}
+.porte[hidden],.ftm-aff[hidden]{display:none}
+.porte:hover,.porte:focus-visible{transform:translateY(-4px);box-shadow:0 18px 34px -16px rgba(40,28,16,.45)}
+.porte-t{display:flex;align-items:center;gap:8px}.porte-t b{font-family:var(--t-titre);font-size:17px;margin-right:auto}
+.porte-t i,.porte-t em{font-style:normal;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--line2);color:var(--mut)}
+.porte-t em{background:var(--acier);color:#e2d3bb}
+.porte svg{width:100%;height:auto;border-radius:6px;background-color:var(--line2);background-image:var(--grille);fill:none;stroke:var(--ink);stroke-width:1.4}
+.porte svg .v{stroke:var(--acc);stroke-width:2.4}.porte svg .r,.porte svg .o{stroke-width:.8;opacity:.35}.porte svg .o{stroke-dasharray:3 3}
+.porte svg .p{stroke-width:2.6;stroke-linecap:round}.porte svg .s{stroke-width:2.2}.porte svg .c{stroke:var(--acc);stroke-width:.9}
+.porte svg text{fill:var(--mut);stroke:none;font:600 9px ui-monospace,Consolas,monospace;text-anchor:middle}
+.porte svg .v{transition:stroke .25s}.porte:hover svg .v{stroke:var(--ink)}
+.porte-l{font-size:12.5px;color:var(--mut);min-height:2.6em}
+.porte-o{display:flex;flex-wrap:wrap;gap:4px}.porte-o i{font-style:normal;font-size:10.5px;padding:1px 7px;border:1px solid var(--line);border-radius:4px}
+.porte-p{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:auto;padding-top:8px;border-top:1px dashed var(--line);font-weight:700}
+.porte-p b{font-size:12px;color:var(--warn)}
+.ftm-vide{padding:30px;text-align:center;color:var(--mut)}
+.ftm-groupe{border:0;border-top:2px solid var(--line2);margin:0 0 14px;padding:12px 0 0;min-width:0}
+.ftm-groupe legend{font-family:var(--t-titre);font-weight:700;padding-right:10px;text-transform:uppercase;font-size:13px;letter-spacing:.05em}
+.ftm-groupe .ftm-grille{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.ftm-opts{display:flex;flex-wrap:wrap;gap:8px}
+.ftm-opts label{cursor:pointer}.ftm-opts input{position:absolute;opacity:0}
+.ftm-opts span{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:6px;font-size:13px;transition:background .15s,color .15s}
+.ftm-opts input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.ftm-opts input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+#navtop a{white-space:nowrap}
+@media (max-width:1400px){#navtop{overflow-x:auto;scrollbar-width:none}#navtop a{padding-left:9px;padding-right:9px;font-size:12.5px;flex:none}}
+.ftm-barre{margin-bottom:16px}.ftm-barre input{width:min(420px,100%);height:42px}
+.ftm-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.ftm-aff{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;transition:transform .25s var(--sortie),box-shadow .25s}
+.ftm-aff:hover{transform:translateY(-3px);box-shadow:0 16px 30px -16px rgba(40,28,16,.45)}
+.ftm-aff.plein{border-left:4px solid var(--acc)}.ftm-aff small{color:var(--mut)}.ftm-aff .plaque{font-size:13px;margin:0}
+@media print{.ftm-fin button,#ftmf,#ftmi,#ftmp,#ftma{display:none!important}.ftm-portes{grid-template-columns:repeat(3,1fr)}.porte{animation:none;break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -932,14 +974,14 @@ $('#mobapp').addEventListener('click', installer);
 if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('#mobapp').hidden = true;
 addEventListener('appinstalled', () => { $('#mobapp').hidden = true; $('#inst').hidden = true; toast('Application installée'); });
 let cur = {id: null, tab: 'synthese'};
-const TABS = [['synthese', 'Synthèse'], ['fiche', 'Fiche chantier'], ['achats', 'Achats et commandes'], ['facturation', 'Facturation et trésorerie'], ['heures', 'Heures'], ['devis', 'Devis'], ['journal', 'Historique']];
+const TABS = [['synthese', 'Synthèse'], ['fiche', 'Fiche chantier'], ['ftm', 'Fiche FTM'], ['achats', 'Achats et commandes'], ['facturation', 'Facturation et trésorerie'], ['heures', 'Heures'], ['devis', 'Devis'], ['journal', 'Historique']];
 const ALIAS = {retro: 'achats', factclient: 'facturation', bilan: 'synthese', commandes: 'achats', tresorerie: 'facturation', raf: 'heures'};
 async function ensure(id) { if (!cache[id]) cache[id] = await loadChantier(id); return cache[id]; }
 async function route() {
   closeDrawer(true);
   const ta = $('.tabs a.on', view); tabPrev = ta ? {x: ta.offsetLeft, w: ta.offsetWidth} : null; animPending = true;
   const h = location.hash.replace(/^#\/?/, '').split('/');
-  if (!ADMIN && h[0] !== 'pointer' && h[0] !== 'heures') { location.hash = '#/pointer'; return; }
+  if (!ADMIN && h[0] !== 'pointer' && h[0] !== 'heures' && h[0] !== 'fiches') { location.hash = '#/pointer'; return; }
   try { if (!LIST.length && HOME && HOME.list) { LIST = HOME.list; listVieille = true; } else if (!LIST.length) LIST = await q(db.from('chantiers').select('*').order('ref_code')); } catch (e) { view.innerHTML = `<div class="loading">Connexion à la base impossible : ${esc(e.message)}</div>`; return; }
   if (h[0] === 'c' && h[1]) {
     const tab = ALIAS[h[2]] || (TABS.some((t) => t[0] === h[2]) ? h[2] : 'synthese');
@@ -947,6 +989,7 @@ async function route() {
     try { await ensure(h[1]); } catch (e) { view.innerHTML = `<div class="loading">Affaire introuvable : ${esc(e.message)}</div>`; return; }
     cur = {id: h[1], tab, sec: ALIAS[h[2]] ? h[2] : null}; renderChantier(true);
   } else if (h[0] === 'heures' || h[0] === 'pointer') { cur = {id: null, page: 'pointer'}; renderPointer(); }
+  else if (h[0] === 'fiches') { cur = {id: null, page: 'fiches'}; renderNav(); renderFiches(h[1]); }
   else if (h[0] === 'pilotage') { cur = {id: null, page: 'pilotage'}; renderNav(); await renderPilotage(); }
   else if (h[0] === 'achats') { cur = {id: null, page: 'achats'}; renderNav(); await renderPlanning(); }
   else if (h[0] === 'rapport') { cur = {id: null, page: 'rapport'}; renderNav(); renderRapport(h[1]); }
@@ -957,9 +1000,9 @@ async function route() {
 }
 function renderNav() {
   const item = (c) => { const X = cache[c.id]; const K = X ? calc(X).K : (HOME && HOME.rows && (HOME.rows.find((r) => r.id === c.id) || {}).K); return `<a href="#/c/${c.id}/${cur.id === c.id ? cur.tab : 'synthese'}" class="${cur.id === c.id ? 'on' : ''}" data-s="${cleS(c)}" title="${esc(c.ref_code)} · ${esc(c.nom)}"><span class="rf">${esc(c.ref_code)}</span><span class="nm">${esc(c.nom)}</span>${K ? `<span class="mg${K.marge < 0 ? ' neg' : ''}">${P(K.mpct)}</span>` : ''}</a>`; };
-  $('#navtop').innerHTML = [['#/', 'Affaires', !cur.page], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/achats', 'Planning achats', cur.page === 'achats'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/journal', 'Historique', cur.page === 'journal'], ['#/recherche', 'Recherche', cur.page === 'recherche']].filter(([h]) => ADMIN || h === '#/pointer').map(([h, l, on]) => `<a href="${h}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${l}</a>`).join('');
+  $('#navtop').innerHTML = [['#/', 'Affaires', !cur.page], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/achats', 'Planning achats', cur.page === 'achats'], ['#/fiches', 'Fiches FTM', cur.page === 'fiches'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/journal', 'Historique', cur.page === 'journal'], ['#/recherche', 'Recherche', cur.page === 'recherche']].filter(([h]) => ADMIN || h === '#/pointer' || h === '#/fiches').map(([h, l, on]) => `<a href="${h}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${l}</a>`).join('');
   $('#nav').innerHTML = LIST.filter((c) => c.actif !== false).map(item).join('') || '<div style="padding:8px 10px;font-size:12.5px">Aucune affaire</div>';
-  $('#mobsel').innerHTML = !ADMIN ? '<option value="#/pointer" selected>Pointage des heures</option>' : `<option value="" hidden${cur.id ? '' : ' selected'}>${({pilotage: 'Tableau de bord', achats: 'Planning achats', recherche: 'Recherche globale', pointer: 'Pointage des heures', rapport: 'Rapport mensuel', journal: 'Historique des modifications'})[cur.page] || 'Choisir une affaire…'}</option>` + LIST.filter((c) => c.actif !== false || cur.id === c.id).map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
+  $('#mobsel').innerHTML = !ADMIN ? `<option value="#/pointer"${cur.page === 'pointer' ? ' selected' : ''}>Pointage des heures</option><option value="#/fiches"${cur.page === 'fiches' ? ' selected' : ''}>Fiches FTM</option>` : `<option value="" hidden${cur.id ? '' : ' selected'}>${({pilotage: 'Tableau de bord', achats: 'Planning achats', recherche: 'Recherche globale', pointer: 'Pointage des heures', rapport: 'Rapport mensuel', journal: 'Historique des modifications'})[cur.page] || 'Choisir une affaire…'}</option>` + LIST.filter((c) => c.actif !== false || cur.id === c.id).map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
   filtrer();
 }
 /* recherche d'affaire (n°, nom, client) : filtre le menu et le tableau d'accueil ; Entrée ouvre la 1re */
@@ -971,7 +1014,7 @@ document.addEventListener('keydown', (e) => { if (e.key === '/' && !e.target.clo
 $('#mobsel').addEventListener('change', (e) => { if (e.target.value) location.hash = e.target.value; });
 /* mobile : ☰ ouvre les pages, 🔍 cherche une affaire (n°, nom, client) */
 const aller = (o) => { location.hash = o.v; };
-$('#mobmenu').addEventListener('click', (e) => DD.ouvrir(e.currentTarget, [['#/', 'Toutes les affaires', !cur.page && !cur.id], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/achats', 'Planning achats', cur.page === 'achats'], ['#/recherche', 'Recherche globale', cur.page === 'recherche'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/journal', 'Historique', cur.page === 'journal']].filter(([v]) => ADMIN || v === '#/pointer').map(([v, l, sel]) => ({ v, l, sel })), aller));
+$('#mobmenu').addEventListener('click', (e) => DD.ouvrir(e.currentTarget, [['#/', 'Toutes les affaires', !cur.page && !cur.id], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/achats', 'Planning achats', cur.page === 'achats'], ['#/fiches', 'Fiches FTM', cur.page === 'fiches'], ['#/recherche', 'Recherche globale', cur.page === 'recherche'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/journal', 'Historique', cur.page === 'journal']].filter(([v]) => ADMIN || v === '#/pointer' || v === '#/fiches').map(([v, l, sel]) => ({ v, l, sel })), aller));
 $('#mobq')?.addEventListener('click', (e) => DD.ouvrir(e.currentTarget, LIST.filter((c) => c.actif !== false).map((c) => ({ l: `${c.ref_code} · ${c.nom}`, s: c.client || '', v: `#/c/${c.id}/synthese`, sel: cur.id === c.id })), aller, true));
 addEventListener('hashchange', route);
 $('#addch').addEventListener('click', () => drawerChantier(null));
@@ -1062,7 +1105,7 @@ function renderChantier(anim) {
   $('#xls').addEventListener('click', () => exportExcel(X, R));
   $('#pdf').addEventListener('click', () => print());
   const pane = $('#pane');
-  const PARTS = {synthese: [['synthese', tSynthese], ['bilan', tBilan]], achats: [['retro', tRetro], ['achats', tAchats], ['commandes', tCommandes]], facturation: [['factclient', tFactClient], ['facturation', tFacturation], ['tresorerie', tTreso]], heures: [['heures', tHeures], ['raf', tRaf]], devis: [['devis', tDevis]], fiche: [['fiche', tFiche]], journal: [['journal', tJournal]]}[cur.tab];
+  const PARTS = {synthese: [['synthese', tSynthese], ['bilan', tBilan]], achats: [['retro', tRetro], ['achats', tAchats], ['commandes', tCommandes]], facturation: [['factclient', tFactClient], ['facturation', tFacturation], ['tresorerie', tTreso]], heures: [['heures', tHeures], ['raf', tRaf]], devis: [['devis', tDevis]], fiche: [['fiche', tFiche]], ftm: [['ftm', tFtm]], journal: [['journal', tJournal]]}[cur.tab];
   pane.innerHTML = PARTS.map(([k]) => `<section class="tsec" id="sec-${k}"></section>`).join('');
   PARTS.forEach(([k, f]) => f($('#sec-' + k), X, R));
   if (cur.sec) { const s = $('#sec-' + cur.sec); cur.sec = null; if (s) setTimeout(() => s.scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'start'}), 60); }
@@ -1423,6 +1466,8 @@ async function importerDebours(file, L) {
     const H = T[h].map((c) => nrm(String(c))), col = (...m) => H.findIndex((x) => m.some((k) => x.includes(nrm(k))));
     const I = {fam: col('famille'), nom: col('designation', 'nom'), q: col('qte', 'quantite'), u: H.findIndex((x) => x === 'unite' || x === 'unit'), pu: col('prix unitaire'), m: col('montant', 'total'), appro: col('appro'), four: col('fournisseur'), date: col('date_cible', 'date d\'achat', 'date achat', 'date prevue'), type: col('type'), com: col('commentaire')};
     /* fiche devis : les prix sont des prix de vente, le débours est la part appro */
+    if (I.appro < 0) for (const r of T.slice(0, h)) { const j = r.findIndex((c) => nrm(String(c)) === 'appro'); if (j >= 0) I.appro = j; }
+    if (I.type < 0) { const R = T.slice(h + 1); for (let j = 0; j < 8; j++) if (R.some((r) => /^(cde de base|avenant)/i.test(String(r[j] ?? '').trim()))) { I.type = j; break; } }
     const fiche = I.appro >= 0;
     const nb = (v) => { const n = typeof v === 'number' ? v : +String(v).replace(/[\s€]/g, '').replace(',', '.'); return String(v).trim() === '' || isNaN(n) ? null : n; };
     const cle = (o) => nrm([o.type_devis, o.famille, o.nom, o.montant_ht].join('|')), deja = new Set(L.map(cle)), rows = [];
@@ -1435,6 +1480,7 @@ async function importerDebours(file, L) {
       const o = {type_devis: String(g(I.type)).trim() || 'Cde de base', famille, nom: String(g(I.nom)).trim() || famille, quantite, unite: fiche ? null : String(g(I.u)).trim() || null, prix_unitaire, montant_ht: r2(montant), fournisseur: String(g(I.four)).trim() || null, date_cible: dt ? dt.toISOString().slice(0, 10) : null, commentaire: String(g(I.com)).trim() || null};
       if (!deja.has(cle(o))) rows.push(o);
     }
+    if (!rows.length && !T.slice(h + 1).some((r) => nb(r[fiche ? I.appro : I.m]) || nb(r[I.pu]))) return toast('Aucun montant lisible dans ce fichier.', true);
     ajouterDebours(rows, `Importer ${rows.length} débours (${E(somme(rows))}) depuis « ${file.name} » ?`);
   } catch (e) { toast('Import impossible : ' + e.message, true); }
 }
@@ -2073,6 +2119,139 @@ function lineChart(el, series, opt = {}) {
     ov.addEventListener('pointerleave', () => { tip.hidden = true; cl.setAttribute('visibility', 'hidden'); });
   };
   draw(); watch(el, draw);
+}
+
+/* ============ fiche FTM : une par affaire, modifiable par tous les comptes ============ */
+const FTM_TETE = [['Affaire', [['client', 'Client'], ['materiau', 'Matériau / ouvrage'], ['devis', 'N° de devis'], ['commande', 'N° de commande'], ['le', 'Maître d’œuvre'], ['demandeur', 'Demandé par'], ['date', 'Date de la demande', 'date']]],
+  ['Demande', [['description', 'Description de la demande', 'area'], ['note', 'Note explicative', 'area']]],
+  ['Accord', [['planning', 'Impact sur le planning'], ['cp_nom', 'Chef de projet TIB'], ['cp_date', 'Date (TIB)', 'date'], ['cli_nom', 'Nom côté client'], ['cli_date', 'Date (client)', 'date'], ['etude', 'Frais d’étude (€ HT)', 'number'], ['statut', 'Statut', ['À chiffrer', 'Envoyée au client', 'Acceptée', 'Refusée']]]]];
+const FTM_PORTE = [['Repérage', [['repere', 'Repère'], ['niveau', 'Niveau'], ['de', 'De la pièce'], ['vers', 'À la pièce'], ['nature', 'Nature']]],
+  ['Dimensions', [['largeur', 'Largeur (mm)', 'number'], ['hauteur', 'Hauteur (mm)', 'number'], ['vantaux', 'Vantaux'], ['sens', 'Sens d’ouverture']]],
+  ['Menuiserie', [['fournisseur', 'Fournisseur'], ['modele', 'Modèle'], ['vitrage', 'Vitrage'], ['imposte', 'Imposte fixe'], ['seuil', 'Seuil / plinthe'], ['ral', 'RAL'], ['finition', 'Finition']]],
+  ['Performances', [['classe', 'Anti-effraction (CR)'], ['cf', 'Coupe-feu'], ['acoustique', 'Acoustique']]],
+  ['Serrurerie', [['serrure', 'Serrure'], ['cylindre', 'Cylindre'], ['bequille', 'Garniture / béquille']]],
+  ['Prix', [['prix', 'Prix avant modification (€ HT)', 'number'], ['cout', 'Coût de la modification (€ HT)', 'number'], ['comment', 'Commentaire', 'area']]]];
+const FTM_OPT = ['Cylindre électronique', 'Ventouse', 'Contrôle d’accès', 'Issue de secours', 'SSI', 'Barre antipanique', 'Butée de porte', 'Ferme-porte'];
+const ftmNb = (v) => { const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(/[\s€]/g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+/* « PEV 05 », « PEV 5 » et « PEV05 » désignent la même porte */
+const ftmCle = (v) => nrm(v || '').replace(/\s/g, '').replace(/(\D)0+(?=\d)/g, '$1');
+const ftmId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const ftmLire = async (id) => (await q(db.from('fiches_ftm').select('*').eq('chantier_id', id)))[0] || null;
+/* relit la fiche avant d'écrire : deux personnes peuvent travailler sur des portes différentes */
+async function ftmModifier(id, fn) {
+  for (let i = 0; i < 3; i++) {
+    const a = await ftmLire(id), c = a ? JSON.parse(JSON.stringify(a.contenu || {})) : {};
+    c.tete = c.tete || {}; c.portes = c.portes || [];
+    fn(c);
+    const v = {contenu: c, version: a ? a.version + 1 : 1, modifie_le: new Date().toISOString(), modifie_par: who()};
+    if (!a) { const {error} = await db.from('fiches_ftm').insert({chantier_id: id, ...v}); if (!error) return; continue; }
+    if ((await q(db.from('fiches_ftm').update(v).eq('chantier_id', id).eq('version', a.version).select())).length) return;
+  }
+  throw new Error('la fiche vient d’être modifiée par quelqu’un d’autre, réessayez');
+}
+const ftmChamp = ([k, l, t], v) => {
+  const x = esc(v ?? '');
+  const i = Array.isArray(t) ? `<select name="${k}">${['', ...t].map((o) => `<option${o === (v ?? '') ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>` : t === 'area' ? `<textarea name="${k}" rows="4">${x}</textarea>` : `<input name="${k}" type="${t || 'text'}"${t === 'number' ? ' step="any"' : ''} value="${x}">`;
+  return `<label class="fl${t === 'area' ? ' large' : ''}"><span>${l}</span>${i}</label>`;
+};
+/* petite élévation de la porte, à l'échelle de ses dimensions */
+function ftmDessin(p) {
+  const L = ftmNb(p.largeur) || 1000, Hm = ftmNb(p.hauteur) || 2200, n = Math.min(3, Math.max(1, parseInt(p.vantaux, 10) || 1));
+  const k = Math.min(150 / L, 112 / Hm), w = L * k, h = Hm * k, x = (200 - w) / 2, y = 128 - h, vitre = /vitr/i.test(`${p.nature || ''} ${p.vitrage || ''} ${p.imposte || ''}`);
+  let d = `<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+  for (let i = 0; i < n; i++) {
+    const a = x + i * w / n + 3, b = w / n - 6, g = i % 2 === 0;
+    d += `<rect x="${a}" y="${y + 3}" width="${b}" height="${h - 6}" class="v"/>`;
+    if (vitre) d += `<path class="r" d="M${a + b * .2} ${y + h * .38}l${b * .35} ${-h * .22}M${a + b * .38} ${y + h * .42}l${b * .25} ${-h * .16}"/>`;
+    d += `<path class="p" d="M${g ? a + b - 5 : a + 5} ${y + h * .5}v${h * .12}"/><path class="o" d="M${g ? a : a + b} ${y + 3}L${g ? a + b : a} ${y + h / 2}L${g ? a : a + b} ${y + h - 3}"/>`;
+  }
+  return `<svg viewBox="0 0 200 152" aria-hidden="true">${d}<path class="s" d="M14 128H186"/><path class="c" d="M${x} 140h${w}M${x} 136v8M${x + w} 136v8M${x + w + 10} ${y}v${h}M${x + w + 6} ${y}h8M${x + w + 6} 128h8"/><text x="100" y="150">${p.largeur ? esc(p.largeur) : '—'}</text><text transform="translate(${x + w + 22} ${y + h / 2}) rotate(-90)">${p.hauteur ? esc(p.hauteur) : '—'}</text></svg>`;
+}
+async function tFtm(pane, X) { await ftmVue(pane, X.ch); }
+async function renderFiches(id) {
+  const c = id && LIST.find((x) => x.id === id);
+  if (c) {
+    view.innerHTML = `<div class="top"><div class="crumb"><a href="#/fiches">Fiches FTM</a> / ${esc(c.ref_code)}</div><div class="th"><h1><span class="plaque">${esc(c.ref_code)}</span>${esc(c.nom)}<div class="meta">${esc(c.client || '')}</div></h1></div></div><div class="content" id="pane"></div>`;
+    return ftmVue($('#pane'), c);
+  }
+  view.innerHTML = `<div class="top"><div class="crumb">Groupe TIB</div><div class="th"><h1>Fiches FTM<div class="meta">Une fiche par affaire : les ouvrages, leurs caractéristiques et le coût des modifications</div></h1></div></div><div class="content" id="pane"><div class="loading">Chargement…</div></div>`;
+  let F = [];
+  try { F = await q(db.from('fiches_ftm').select('*')); } catch (e) { toast(e.message, true); }
+  const par = new Map(F.map((x) => [x.chantier_id, x]));
+  const L = LIST.filter((x) => x.actif !== false).sort((a, b) => (par.has(b.id) - par.has(a.id)) || String(a.ref_code).localeCompare(String(b.ref_code)));
+  const pane = $('#pane'); if (!pane) return;
+  pane.innerHTML = `<div class="ftm-barre"><input class="in" id="ftmq" type="search" placeholder="Rechercher une affaire" aria-label="Rechercher une affaire"></div><div class="ftm-liste">${L.map((x) => { const y = par.get(x.id), n = y ? (y.contenu.portes || []).length : 0; return `<a class="ftm-aff${y ? ' plein' : ''}" href="#/fiches/${x.id}" data-t="${esc(nrm(`${x.ref_code} ${x.nom} ${x.client || ''}`))}"><span class="plaque">${esc(x.ref_code)}</span><b>${esc(x.nom)}</b><small>${y ? `${n} ouvrage${n > 1 ? 's' : ''} · modifiée le ${D(y.modifie_le)}` : 'Fiche à créer'}</small></a>`; }).join('')}</div>`;
+  $('#ftmq').addEventListener('input', (e) => { const t = nrm(e.target.value); $$('.ftm-aff', pane).forEach((a) => { a.hidden = !a.dataset.t.includes(t); }); });
+}
+async function ftmVue(pane, ch) {
+  let row;
+  try { row = await ftmLire(ch.id); } catch (e) { pane.innerHTML = `<div class="loading">Fiche indisponible : ${esc(e.message)}</div>`; return; }
+  const c = (row && row.contenu) || {}, T = {client: ch.client, ...(c.tete || {})}, P_ = c.portes || [];
+  const av = P_.reduce((a, p) => a + ftmNb(p.prix), 0), co = P_.reduce((a, p) => a + ftmNb(p.cout), 0) + ftmNb(T.etude);
+  const recharge = () => ftmVue(pane, ch);
+  const ecrire = async (fn, ok) => { try { await ftmModifier(ch.id, fn); toast(ok); await recharge(); return true; } catch (e) { toast('Non enregistré : ' + e.message, true); return false; } };
+  pane.innerHTML = `<div class="kpis"><div class="kpi"><div class="l">Ouvrages</div><div class="v">${P_.length}</div><div class="f">${esc(T.statut || 'Statut non renseigné')}</div></div>
+    <div class="kpi"><div class="l">Montant avant modification</div><div class="v">${E0(av)}</div><div class="f">HT</div></div>
+    <div class="kpi"><div class="l">Coût des modifications</div><div class="v">${E0(co)}</div><div class="f">${ftmNb(T.etude) ? `HT, dont ${E0(ftmNb(T.etude))} d’étude` : 'FTM, HT'}</div></div>
+    <div class="kpi hl"><div class="l">Nouveau montant</div><div class="v">${E0(av + co)}</div><div class="f">HT</div></div></div>
+    <form id="ftmt">${FTM_TETE.map(([t, L]) => `<div class="card"><div class="hd"><h2>${t}</h2></div><div class="bd ftm-grille">${L.map((d) => ftmChamp(d, T[d[0]])).join('')}</div></div>`).join('')}
+      <div class="ftm-fin"><span>${row ? `Dernière modification le ${D(row.modifie_le)}${row.modifie_par ? ' par ' + esc(row.modifie_par) : ''}` : 'Fiche pas encore enregistrée'}</span><button class="btn" type="submit">Enregistrer la fiche</button></div></form>
+    <div class="card"><div class="hd"><h2>Tableau des ouvrages</h2><input class="in" id="ftmf" type="search" placeholder="Repère ou pièce" aria-label="Filtrer les ouvrages"><button class="btn sec" type="button" id="ftmi">Importer Excel</button><input type="file" id="ftmfi" accept=".xlsx,.xlsm,.xls" hidden><button class="btn sec" type="button" id="ftmp">Imprimer / PDF</button><button class="btn" type="button" id="ftma">+ Ouvrage</button></div>
+      <div class="bd">${P_.length ? `<div class="ftm-portes">${P_.map((p, i) => `<button type="button" class="porte" data-id="${esc(p.id)}" style="--i:${Math.min(i, 16)}" data-t="${esc(nrm(`${p.repere || ''} ${p.de || ''} ${p.vers || ''} ${p.niveau || ''}`))}">
+        <span class="porte-t"><b>${esc(p.repere || 'Sans repère')}</b>${p.niveau ? `<i>${esc(p.niveau)}</i>` : ''}${p.classe ? `<em>${esc(p.classe)}</em>` : ''}</span>${ftmDessin(p)}
+        <span class="porte-l">${esc([p.de, p.vers].filter(Boolean).join(' → ') || p.nature || 'Emplacement non renseigné')}</span>
+        <span class="porte-o">${(p.options || []).map((o) => `<i>${esc(o)}</i>`).join('')}</span>
+        <span class="porte-p"><span>${E0(ftmNb(p.prix) + ftmNb(p.cout))}</span>${ftmNb(p.cout) ? `<b>${ftmNb(p.cout) > 0 ? '+' : ''}${E0(ftmNb(p.cout))}</b>` : ''}</span></button>`).join('')}</div>` : '<div class="ftm-vide">Aucun ouvrage pour le moment. Ajoutez une porte ou importez le tableau Excel.</div>'}</div></div>`;
+  $('#ftmt', pane).addEventListener('submit', (ev) => { ev.preventDefault(); const t = Object.fromEntries(new FormData(ev.target)); ecrire((x) => { x.tete = t; }, 'Fiche enregistrée'); });
+  $('#ftmf', pane).addEventListener('input', (e) => { const t = nrm(e.target.value); $$('.porte', pane).forEach((b) => { b.hidden = !b.dataset.t.includes(t); }); });
+  $('#ftmp', pane).addEventListener('click', () => print());
+  const ouvrir = (p) => openDrawer(`<form id="ftmx" style="display:contents">${dhead(p.id ? (p.repere || 'Ouvrage') : 'Nouvel ouvrage', p.id ? 'Modifier' : 'Ajouter')}<div class="db">${FTM_PORTE.map(([t, L]) => `<fieldset class="ftm-groupe"><legend>${t}</legend><div class="ftm-grille">${L.map((d) => ftmChamp(d, p[d[0]])).join('')}</div></fieldset>`).join('')}
+    <fieldset class="ftm-groupe"><legend>Équipements</legend><div class="ftm-opts">${[...new Set([...FTM_OPT, ...(p.options || [])])].map((o) => `<label><input type="checkbox" name="opt" value="${esc(o)}"${(p.options || []).includes(o) ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div></fieldset></div>${dfoot(p.id ? '<button class="btn sec" type="button" id="dup">Dupliquer</button><button class="btn sec" type="button" id="del">Supprimer</button>' : '')}</form>`, (d) => {
+    const fin = async (fn, ok) => { if (await ecrire(fn, ok)) closeDrawer(); };
+    const lire = () => { const fd = new FormData($('#ftmx', d)), o = {options: fd.getAll('opt')}; FTM_PORTE.forEach(([, L]) => L.forEach(([k]) => { o[k] = String(fd.get(k) ?? '').trim(); })); return o; };
+    $('#ftmx', d).addEventListener('submit', (ev) => { ev.preventDefault(); const o = lire(); fin((x) => { const a = x.portes.find((y) => y.id === p.id); if (a) Object.assign(a, o); else x.portes.push({id: ftmId(), ...o}); }, 'Ouvrage enregistré'); });
+    const del = $('#del', d); if (del) del.onclick = () => confirm('Supprimer cet ouvrage de la fiche ?') && fin((x) => { x.portes = x.portes.filter((y) => y.id !== p.id); }, 'Ouvrage supprimé');
+    const dup = $('#dup', d); if (dup) dup.onclick = () => { const o = lire(); fin((x) => { x.portes.push({id: ftmId(), ...o, repere: o.repere + ' (copie)'}); }, 'Ouvrage dupliqué'); };
+  });
+  $('#ftma', pane).addEventListener('click', () => ouvrir({}));
+  $$('.porte', pane).forEach((b) => b.addEventListener('click', () => ouvrir(P_.find((p) => p.id === b.dataset.id))));
+  $('#ftmi', pane).addEventListener('click', () => $('#ftmfi', pane).click());
+  $('#ftmfi', pane).addEventListener('change', async (e) => {
+    const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+    try {
+      const rows = await ftmImporter(file);
+      if (!rows.length) return toast('Aucun tableau de portes (colonnes « N° » et « Niveau ») dans ce fichier.', true);
+      if (!confirm(`Importer ${rows.length} ouvrages depuis « ${file.name} » ? Les repères déjà présents sont complétés.`)) return;
+      await ecrire((x) => { if (rows.etude) x.tete.etude = String(rows.etude); for (const r of rows) { const a = x.portes.find((y) => ftmCle(y.repere) === ftmCle(r.repere)); if (a) { for (const [k, v] of Object.entries(r)) if (k !== 'repere' && (Array.isArray(v) ? v.length : v !== '')) a[k] = v; } else x.portes.push({id: ftmId(), ...r}); } }, `${rows.length} ouvrages importés`);
+    } catch (er) { toast('Import impossible : ' + er.message, true); }
+  });
+}
+/* lit les feuilles « DEVIS » (fiche affaire) et « Qte TIB » (FTM) */
+async function ftmImporter(file) {
+  const XL = await loadXLSX(), wb = XL.read(await file.arrayBuffer(), {cellDates: true});
+  const net = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
+  for (const nom of wb.SheetNames) {
+    const T = XL.utils.sheet_to_json(wb.Sheets[nom], {header: 1, raw: true, defval: ''});
+    const h = T.slice(0, 15).findIndex((r) => r.some((x) => /^n\s*°$/i.test(net(x))) && r.some((x) => /^niveau$/i.test(net(x))));
+    if (h < 0) continue;
+    const H = T[h].map(net), col = (re, apres = 0) => H.findIndex((x, i) => i >= apres && re.test(x));
+    const ftm = col(/prix avant/i) >= 0, nc = col(/nouveaux crit/i);
+    const I = {repere: col(/^n\s*°$/i), niveau: col(/^niveau$/i), de: col(/^de la pi/i), vers: col(/^[aà] la pi/i), largeur: col(/^largeur$/i), hauteur: col(/^hauteur$/i), fournisseur: col(/^fournisseur/i), modele: col(/^mod[eè]le/i), ral: col(/^ral$/i), imposte: col(/^imposte/i), seuil: col(/^seuil/i), finition: col(/^finition$/i), cf: col(/^cf$/i), acoustique: col(/^ra = rw\+c demand/i), serrure: col(/serrure vantail/i), cylindre: col(/^cyl d[eé]finitif/i), bequille: col(/^gar /i), sens: col(/^ouverture/i),
+      ...(ftm ? {nature: col(/^nota$/i), vantaux: col(/^type$/i), vitrage: col(/^nature$/i), classe: nc, prix: col(/prix avant/i), cout: col(/co[uû]t de la/i)} : {nature: col(/^lot$/i), vantaux: col(/^type$/i), comment: col(/^nota$/i), prix: col(/^total$|prix unitaire/i)})};
+    const opts = [[/cylindre [eé]lectronique/i, 'Cylindre électronique'], [/contr[oô]le d.?acc/i, 'Contrôle d’accès'], [/issue de secours/i, 'Issue de secours'], [/^ssi/i, 'SSI'], [/antipanic/i, 'Barre antipanique'], [/but[eé]e/i, 'Butée de porte'], [/ferme/i, 'Ferme-porte']];
+    const rows = [];
+    for (const r of T.slice(h + 1)) {
+      const o = {};
+      for (const [k, i] of Object.entries(I)) { let v = i < 0 ? '' : r[i] ?? ''; if (typeof v === 'number') v = String(Math.round(v * 100) / 100); o[k] = net(v); }
+      if (!/^[A-Z]{2,4}(?![A-Za-z])/.test(o.repere)) continue;
+      for (const k in o) if (o[k] === '/') o[k] = '';
+      o.options = ftm && nc >= 0 ? opts.filter(([re]) => { const i = col(re, nc + 1); return i >= 0 && net(r[i]) !== ''; }).map((x) => x[1]) : [];
+      rows.push(o);
+    }
+    for (const r of T) { const i = r.findIndex((x) => /^[eé]tude$/i.test(net(x))); if (i >= 0 && ftm && typeof r[i + 1] === 'number') rows.etude = r[i + 1]; }
+    if (rows.length) return rows;
+  }
+  return [];
 }
 
 // Connexion désactivée temporairement : passer à true pour la réactiver
