@@ -2170,6 +2170,8 @@ function ftmDessin(p) {
 }
 async function tFtm(pane, X) { await ftmVue(pane, X.ch); }
 async function renderFiches(id) {
+  /* la liste gardée par le navigateur peut dater : on relit les affaires */
+  if (listVieille) { try { LIST = await q(db.from('chantiers').select('*').order('ref_code')); listVieille = false; renderNav(); } catch (e) {} if (cur.page !== 'fiches') return; }
   const c = id && LIST.find((x) => x.id === id);
   if (c) {
     view.innerHTML = `<div class="top"><div class="crumb"><a href="#/fiches">Fiches FTM</a> / ${esc(c.ref_code)}</div><div class="th"><h1><span class="plaque">${esc(c.ref_code)}</span>${esc(c.nom)}<div class="meta">${esc(c.client || '')}</div></h1></div></div><div class="content" id="pane"></div>`;
