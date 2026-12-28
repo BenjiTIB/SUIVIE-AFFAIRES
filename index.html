@@ -457,6 +457,23 @@ html[data-theme=dark] .dd{box-shadow:0 14px 44px rgba(0,0,0,.55)}
 #htb td:nth-child(n+3)::before{font-size:10.5px;margin-bottom:1px}
 #htb td .spark,#htb td svg{max-width:100%}
 }
+/* écran de connexion */
+body.nolog .app{grid-template-columns:minmax(0,1fr)}
+body.nolog aside,body.nolog .top,body.nolog .sbopen{display:none!important}
+.lwrap{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;overflow:auto;background:linear-gradient(125deg,#14161a,#23272c 45%,#5a4c3f 80%,#16181b);background-size:260% 260%;animation:lbg 16s ease-in-out infinite alternate}
+#login{width:min(400px,100%);display:flex;flex-direction:column;gap:16px;background:#fff;color:#16181b;border-radius:22px;padding:34px 30px;box-shadow:0 30px 80px rgba(0,0,0,.45);animation:lin .7s cubic-bezier(.2,.8,.2,1) both}
+#login h2{margin:0;font-size:26px;font-variation-settings:var(--wide)}
+#login p{margin:-10px 0 4px;color:#5d656c}
+#login label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:13px;animation:lin .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:.12s}
+#login label+label{animation-delay:.2s}
+#login input{width:100%;height:48px;border:1.5px solid #d8dcdf;border-radius:12px;padding:0 14px;font:inherit;font-size:15px;background:#f7f8f9;color:#16181b;transition:border-color .2s,box-shadow .2s,background .2s}
+#login input:focus{outline:0;border-color:#7b6a58;background:#fff;box-shadow:0 0 0 4px rgba(123,106,88,.18)}
+#login .btn{height:50px;font-size:15px;transition:transform .2s,box-shadow .2s,background .2s}
+#login .btn:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(22,24,27,.28)}
+#lerr{color:#b42318;min-height:1.2em;font-size:13px}
+@keyframes lbg{from{background-position:0 0}to{background-position:100% 100%}}
+@keyframes lin{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.lwrap,#login,#login label{animation:none}}
 </style>
 </head>
 <body>
@@ -1921,12 +1938,13 @@ const AUTH_ACTIVE = true;
   const { data: { session } } = await db.auth.getSession();
   if (!session) {
     document.body.classList.add('nolog');
-    $('#view').innerHTML = `<form id="login" style="max-width:340px;margin:40px auto;display:flex;flex-direction:column;gap:12px">
-      <h2 style="margin:0">Connexion</h2>
+    $('#view').innerHTML = `<div class="lwrap"><form id="login">
+      <h2>Suivi des affaires</h2>
+      <p>Connectez-vous avec votre compte Groupe TIB.</p>
       <label>E-mail<input id="lmail" type="email" autocomplete="username" required></label>
       <label>Mot de passe<input id="lpass" type="password" autocomplete="current-password" required></label>
       <button type="submit" class="btn">Se connecter</button>
-      <div id="lerr" style="color:#b3261e;min-height:1.2em"></div></form>`;
+      <div id="lerr" role="alert"></div></form></div>`;
     $('#login').addEventListener('submit', async (e) => {
       e.preventDefault();
       $('#lerr').textContent = '';
