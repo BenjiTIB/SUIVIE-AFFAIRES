@@ -2087,6 +2087,7 @@ const AUTH_ACTIVE = true;
       <label>E-mail<input id="lmail" type="email" autocomplete="username" required></label>
       <label>Mot de passe<input id="lpass" type="password" autocomplete="current-password" required></label>
       <button type="submit" class="btn">Se connecter</button>
+      <button type="button" id="lnew" style="background:none;border:0;color:#c9b79c;font:inherit;cursor:pointer;text-decoration:underline">Première visite ? Créer un compte</button>
       <div id="lerr" role="alert"></div></form></div></div>`;
     $('#login').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -2094,6 +2095,16 @@ const AUTH_ACTIVE = true;
       const { error } = await db.auth.signInWithPassword({ email: $('#lmail').value.trim(), password: $('#lpass').value });
       if (error) $('#lerr').textContent = 'E-mail ou mot de passe incorrect.';
       else location.reload();
+    });
+    $('#lnew').addEventListener('click', async () => {
+      const email = $('#lmail').value.trim().toLowerCase(), password = $('#lpass').value, m = $('#lerr');
+      if (!/^[^@\s]+@groupetib\.fr$/.test(email)) { m.textContent = 'Saisissez votre adresse @groupetib.fr ci-dessus.'; return; }
+      if (password.length < 8) { m.textContent = 'Choisissez un mot de passe d’au moins 8 caractères ci-dessus.'; return; }
+      m.textContent = 'Création en cours…';
+      const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+      if (error) m.textContent = 'Création impossible : ' + error.message;
+      else if (data.session) location.reload();
+      else m.textContent = 'Ouvrez l’e-mail de confirmation envoyé à cette adresse, puis connectez-vous ici.';
     });
     return;
   }
