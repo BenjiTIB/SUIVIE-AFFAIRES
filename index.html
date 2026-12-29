@@ -627,6 +627,8 @@ html:not([data-theme=dark]) tbody tr:hover td{background:#f5eee2}
 .porte svg .p{stroke-width:2.6;stroke-linecap:round}.porte svg .s{stroke-width:2.2}.porte svg .c{stroke:var(--acc);stroke-width:.9}
 .porte svg text{fill:var(--mut);stroke:none;font:600 9px ui-monospace,Consolas,monospace;text-anchor:middle}
 .porte svg .v{transition:stroke .25s}.porte:hover svg .v{stroke:var(--ink)}
+.porte-f{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:6px;background:var(--line2);border-left:3px solid var(--mut)}.porte-f b{font-size:13px}.porte-f small{font-size:11.5px;color:var(--mut)}
+.porte-f[data-s="Acceptée"]{border-left-color:#3f8f5b}.porte-f[data-s="Refusée"]{border-left-color:#b4472f}.porte-f[data-s="Envoyée au client"]{border-left-color:var(--acc)}
 .porte-l{font-size:12.5px;color:var(--mut);min-height:2.6em}
 .porte-o{display:flex;flex-wrap:wrap;gap:4px}.porte-o i{font-style:normal;font-size:10.5px;padding:1px 7px;border:1px solid var(--line);border-radius:4px}
 .porte-p{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:auto;padding-top:8px;border-top:1px dashed var(--line);font-weight:700}
@@ -2139,6 +2141,8 @@ const FTM_PORTE = [['Repérage', [['repere', 'Repère'], ['niveau', 'Niveau'], [
   ['Performances', [['classe', 'Anti-effraction (CR)'], ['cf', 'Coupe-feu'], ['acoustique', 'Acoustique']]],
   ['Serrurerie', [['serrure', 'Serrure'], ['cylindre', 'Cylindre'], ['bequille', 'Garniture / béquille']]],
   ['Prix', [['prix', 'Prix avant modification (€ HT)', 'number'], ['cout', 'Coût de la modification (€ HT)', 'number'], ['comment', 'Commentaire', 'area']]]];
+const FTM_LIGNE = [['FTM', [['repere', 'N° FTM'], ['nature', 'Objet'], ['date', 'Date', 'date'], ['emetteur', 'Demandé par'], ['statut', 'Statut', ['À chiffrer', 'Envoyée au client', 'Acceptée', 'Refusée']]]],
+  ['Montants', [['cout', 'Montant chiffré (€ HT)', 'number'], ['valide', 'Montant validé (€ HT)', 'number'], ['comment', 'Description et commentaire', 'area']]]];
 const FTM_OPT = ['Cylindre électronique', 'Ventouse', 'Contrôle d’accès', 'Issue de secours', 'SSI', 'Barre antipanique', 'Butée de porte', 'Ferme-porte'];
 const ftmNb = (v) => { const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(/[\s€]/g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
 /* « PEV 05 », « PEV 5 » et « PEV05 » désignent la même porte */
@@ -2188,7 +2192,7 @@ async function renderFiches(id) {
   let F = [];
   try { F = await q(db.from('fiches_ftm').select('*')); } catch (e) { toast(e.message, true); }
   const par = new Map(F.map((x) => [x.chantier_id, x]));
-  const L = LIST.filter((x) => x.actif !== false).sort((a, b) => (par.has(b.id) - par.has(a.id)) || String(a.ref_code).localeCompare(String(b.ref_code)));
+  const L = LIST.filter((x) => x.actif !== false || par.has(x.id)).sort((a, b) => (par.has(b.id) - par.has(a.id)) || String(a.ref_code).localeCompare(String(b.ref_code)));
   const pane = $('#pane'); if (!pane) return;
   pane.innerHTML = `<div class="ftm-barre"><input class="in" id="ftmq" type="search" placeholder="Rechercher une affaire" aria-label="Rechercher une affaire"></div><div class="ftm-liste">${L.map((x) => { const y = par.get(x.id), n = y ? (y.contenu.portes || []).length : 0; return `<a class="ftm-aff${y ? ' plein' : ''}" href="#/fiches/${x.id}" data-t="${esc(nrm(`${x.ref_code} ${x.nom} ${x.client || ''}`))}"><span class="plaque">${esc(x.ref_code)}</span><b>${esc(x.nom)}</b><small>${y ? `${n} ouvrage${n > 1 ? 's' : ''} · modifiée le ${D(y.modifie_le)}` : 'Fiche à créer'}</small></a>`; }).join('')}</div><div class="ftm-vide" id="ftm0" hidden>Aucune affaire ne correspond. Si elle n’est pas encore dans l’application, ajoutez-la depuis la page Affaires avec « Nouvelle affaire ».</div>`;
   $('#ftmq').addEventListener('input', (e) => { const t = nrm(e.target.value); $$('.ftm-aff', pane).forEach((a) => { a.hidden = !a.dataset.t.includes(t); }); $('#ftm0').hidden = !!$$('.ftm-aff', pane).some((a) => !a.hidden); });
@@ -2197,31 +2201,33 @@ async function ftmVue(pane, ch) {
   let row;
   try { row = await ftmLire(ch.id); } catch (e) { pane.innerHTML = `<div class="loading">Fiche indisponible : ${esc(e.message)}</div>`; return; }
   const c = (row && row.contenu) || {}, T = {client: ch.client, ...(c.tete || {})}, P_ = c.portes || [];
-  const av = P_.reduce((a, p) => a + ftmNb(p.prix), 0), co = P_.reduce((a, p) => a + ftmNb(p.cout), 0) + ftmNb(T.etude);
+  const av = P_.reduce((a, p) => a + ftmNb(p.prix), 0), co = P_.reduce((a, p) => a + (p.statut === 'Refusée' ? 0 : ftmNb(p.cout)), 0) + ftmNb(T.etude);
+  const lignes = P_.length > 0 && P_.every((p) => p.ftm), val = P_.reduce((a, p) => a + ftmNb(p.valide), 0);
   const recharge = () => ftmVue(pane, ch);
   const ecrire = async (fn, ok) => { try { await ftmModifier(ch.id, fn); toast(ok); await recharge(); return true; } catch (e) { toast('Non enregistré : ' + e.message, true); return false; } };
-  pane.innerHTML = `<div class="kpis"><div class="kpi"><div class="l">Ouvrages</div><div class="v">${P_.length}</div><div class="f">${esc(T.statut || 'Statut non renseigné')}</div></div>
+  const kpi = (l, v, f, hl) => `<div class="kpi${hl ? ' hl' : ''}"><div class="l">${l}</div><div class="v">${v}</div><div class="f">${f}</div></div>`;
+  pane.innerHTML = `${lignes ? `<div class="kpis">${kpi('FTM', P_.length, `${P_.filter((p) => p.statut === 'Acceptée').length} acceptée(s)`)}${kpi('Montant chiffré', E0(co), 'HT, hors refusées')}${kpi('Montant validé', E0(val), 'HT', true)}${kpi('Reste à valider', E0(Math.max(0, co - val)), 'HT')}</div>` : `<div class="kpis"><div class="kpi"><div class="l">Ouvrages</div><div class="v">${P_.length}</div><div class="f">${esc(T.statut || 'Statut non renseigné')}</div></div>
     <div class="kpi"><div class="l">Montant avant modification</div><div class="v">${E0(av)}</div><div class="f">HT</div></div>
     <div class="kpi"><div class="l">Coût des modifications</div><div class="v">${E0(co)}</div><div class="f">${ftmNb(T.etude) ? `HT, dont ${E0(ftmNb(T.etude))} d’étude` : 'FTM, HT'}</div></div>
-    <div class="kpi hl"><div class="l">Nouveau montant</div><div class="v">${E0(av + co)}</div><div class="f">HT</div></div></div>
+    <div class="kpi hl"><div class="l">Nouveau montant</div><div class="v">${E0(av + co)}</div><div class="f">HT</div></div></div>`}
     <form id="ftmt">${FTM_TETE.map(([t, L]) => `<div class="card"><div class="hd"><h2>${t}</h2></div><div class="bd ftm-grille">${L.map((d) => ftmChamp(d, T[d[0]])).join('')}</div></div>`).join('')}
       <div class="ftm-fin"><span>${row ? `Dernière modification le ${D(row.modifie_le)}${row.modifie_par ? ' par ' + esc(row.modifie_par) : ''}` : 'Fiche pas encore enregistrée'}</span><button class="btn" type="submit">Enregistrer la fiche</button></div></form>
     <div class="card"><div class="hd"><h2>Tableau des ouvrages</h2><input class="in" id="ftmf" type="search" placeholder="Repère ou pièce" aria-label="Filtrer les ouvrages"><button class="btn sec" type="button" id="ftmi">Importer Excel</button><input type="file" id="ftmfi" accept=".xlsx,.xlsm,.xls" hidden><button class="btn sec" type="button" id="ftmp">Imprimer / PDF</button><button class="btn" type="button" id="ftma">+ Ouvrage</button></div>
-      <div class="bd">${P_.length ? `<div class="ftm-portes">${P_.map((p, i) => `<button type="button" class="porte" data-id="${esc(p.id)}" style="--i:${Math.min(i, 16)}" data-t="${esc(nrm(`${p.repere || ''} ${p.de || ''} ${p.vers || ''} ${p.niveau || ''}`))}">
-        <span class="porte-t"><b>${esc(p.repere || 'Sans repère')}</b>${p.niveau ? `<i>${esc(p.niveau)}</i>` : ''}${p.classe ? `<em>${esc(p.classe)}</em>` : ''}</span>${ftmDessin(p)}
+      <div class="bd">${P_.length ? `<div class="ftm-portes">${P_.map((p, i) => `<button type="button" class="porte" data-id="${esc(p.id)}" style="--i:${Math.min(i, 16)}" data-t="${esc(nrm(`${p.repere || ''} ${p.de || ''} ${p.vers || ''} ${p.niveau || ''} ${p.ftm ? `${p.nature || ''} ${p.statut || ''}` : ''}`))}">
+        <span class="porte-t"><b>${esc(p.repere || 'Sans repère')}</b>${p.niveau ? `<i>${esc(p.niveau)}</i>` : ''}${p.classe ? `<em>${esc(p.classe)}</em>` : ''}</span>${p.ftm ? `<span class="porte-f" data-s="${esc(p.statut || '')}"><b>${esc(p.statut || 'Statut non renseigné')}</b><small>${esc([p.date && D(p.date), p.emetteur].filter(Boolean).join(' · ') || 'Date non renseignée')}</small></span>` : ftmDessin(p)}
         <span class="porte-l">${esc([p.de, p.vers].filter(Boolean).join(' → ') || p.nature || 'Emplacement non renseigné')}</span>
         <span class="porte-o">${(p.options || []).map((o) => `<i>${esc(o)}</i>`).join('')}</span>
-        <span class="porte-p"><span>${E0(ftmNb(p.prix) + ftmNb(p.cout))}</span>${ftmNb(p.cout) ? `<b>${ftmNb(p.cout) > 0 ? '+' : ''}${E0(ftmNb(p.cout))}</b>` : ''}</span></button>`).join('')}</div>` : '<div class="ftm-vide">Aucun ouvrage pour le moment. Ajoutez une porte ou importez le tableau Excel.</div>'}</div></div>`;
+        <span class="porte-p"><span>${E0(ftmNb(p.prix) + ftmNb(p.cout))}</span>${!p.ftm && ftmNb(p.cout) ? `<b>${ftmNb(p.cout) > 0 ? '+' : ''}${E0(ftmNb(p.cout))}</b>` : ''}</span></button>`).join('')}</div>` : '<div class="ftm-vide">Aucun ouvrage pour le moment. Ajoutez une porte ou importez le tableau Excel.</div>'}</div></div>`;
   $('#ftmt', pane).addEventListener('submit', (ev) => { ev.preventDefault(); const t = Object.fromEntries(new FormData(ev.target)); ecrire((x) => { x.tete = t; }, 'Fiche enregistrée'); });
   $('#ftmf', pane).addEventListener('input', (e) => { const t = nrm(e.target.value); $$('.porte', pane).forEach((b) => { b.hidden = !b.dataset.t.includes(t); }); });
   $('#ftmp', pane).addEventListener('click', () => print());
-  const ouvrir = (p) => openDrawer(`<form id="ftmx" style="display:contents">${dhead(p.id ? (p.repere || 'Ouvrage') : 'Nouvel ouvrage', p.id ? 'Modifier' : 'Ajouter')}<div class="db">${FTM_PORTE.map(([t, L]) => `<fieldset class="ftm-groupe"><legend>${t}</legend><div class="ftm-grille">${L.map((d) => ftmChamp(d, p[d[0]])).join('')}</div></fieldset>`).join('')}
-    <fieldset class="ftm-groupe"><legend>Équipements</legend><div class="ftm-opts">${[...new Set([...FTM_OPT, ...(p.options || [])])].map((o) => `<label><input type="checkbox" name="opt" value="${esc(o)}"${(p.options || []).includes(o) ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div></fieldset></div>${dfoot(p.id ? '<button class="btn sec" type="button" id="dup">Dupliquer</button><button class="btn sec" type="button" id="del">Supprimer</button>' : '')}</form>`, (d) => {
+  const ouvrir = (p) => openDrawer(`<form id="ftmx" style="display:contents">${dhead(p.id ? (p.repere || 'Ouvrage') : 'Nouvel ouvrage', p.id ? 'Modifier' : 'Ajouter')}<div class="db">${(p.ftm ? FTM_LIGNE : FTM_PORTE).map(([t, L]) => `<fieldset class="ftm-groupe"><legend>${t}</legend><div class="ftm-grille">${L.map((d) => ftmChamp(d, p[d[0]])).join('')}</div></fieldset>`).join('')}
+    <fieldset class="ftm-groupe"${p.ftm ? ' hidden' : ''}><legend>Équipements</legend><div class="ftm-opts">${[...new Set([...FTM_OPT, ...(p.options || [])])].map((o) => `<label><input type="checkbox" name="opt" value="${esc(o)}"${(p.options || []).includes(o) ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div></fieldset></div>${dfoot(p.id ? '<button class="btn sec" type="button" id="dup">Dupliquer</button><button class="btn sec" type="button" id="del">Supprimer</button>' : '')}</form>`, (d) => {
     const fin = async (fn, ok) => { if (await ecrire(fn, ok)) closeDrawer(); };
-    const lire = () => { const fd = new FormData($('#ftmx', d)), o = {options: fd.getAll('opt')}; FTM_PORTE.forEach(([, L]) => L.forEach(([k]) => { o[k] = String(fd.get(k) ?? '').trim(); })); return o; };
+    const lire = () => { const fd = new FormData($('#ftmx', d)), o = {options: fd.getAll('opt')}; (p.ftm ? FTM_LIGNE : FTM_PORTE).forEach(([, L]) => L.forEach(([k]) => { o[k] = String(fd.get(k) ?? '').trim(); })); return o; };
     $('#ftmx', d).addEventListener('submit', (ev) => { ev.preventDefault(); const o = lire(); fin((x) => { const a = x.portes.find((y) => y.id === p.id); if (a) Object.assign(a, o); else x.portes.push({id: ftmId(), ...o}); }, 'Ouvrage enregistré'); });
     const del = $('#del', d); if (del) del.onclick = () => confirm('Supprimer cet ouvrage de la fiche ?') && fin((x) => { x.portes = x.portes.filter((y) => y.id !== p.id); }, 'Ouvrage supprimé');
-    const dup = $('#dup', d); if (dup) dup.onclick = () => { const o = lire(); fin((x) => { x.portes.push({id: ftmId(), ...o, repere: o.repere + ' (copie)'}); }, 'Ouvrage dupliqué'); };
+    const dup = $('#dup', d); if (dup) dup.onclick = () => { const o = lire(); fin((x) => { x.portes.push({id: ftmId(), ...(p.ftm ? {ftm: true} : {}), ...o, repere: o.repere + ' (copie)'}); }, 'Ouvrage dupliqué'); };
   });
   $('#ftma', pane).addEventListener('click', () => ouvrir({}));
   $$('.porte', pane).forEach((b) => b.addEventListener('click', () => ouvrir(P_.find((p) => p.id === b.dataset.id))));
