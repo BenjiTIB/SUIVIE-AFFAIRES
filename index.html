@@ -657,6 +657,42 @@ a.elan svg{width:24px;height:24px;flex:none}
 .tache{display:grid;grid-template-columns:1fr auto;gap:2px 14px;padding:12px 14px;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;background:var(--panel);transition:transform .2s}
 .tache:hover{transform:translateX(3px)}.tache small{grid-column:1;color:var(--mut)}.tache span{grid-column:2;grid-row:1/span 2;align-self:center;font-size:12.5px;font-weight:600;color:var(--mut)}
 .tache.retard{border-left-color:var(--warn)}.tache.retard span{color:var(--warn)}.tache.faite{opacity:.6}.tache.faite b{text-decoration:line-through}
+
+/* ============ fluidité et transitions ============ */
+/* fond fixe sur son propre calque : plus de redessin à chaque défilement */
+body,html[data-theme=dark] body{background-image:none;background-attachment:scroll}
+body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:var(--grille),radial-gradient(900px 600px at 0% 100%,rgba(123,106,88,.20),transparent 65%),radial-gradient(900px 500px at 100% 40%,rgba(92,112,132,.14),transparent 65%)}
+.voile,.scrim{backdrop-filter:none}
+.drawer{transition:transform .34s var(--sortie)}.scrim{transition:opacity .28s}
+.toast{transition:opacity .25s,transform .35s var(--ressort)}
+/* apparitions plus courtes */
+#view>.top{animation-duration:.32s}
+.content.anim .card,.content.anim .kpi{animation-duration:.36s}
+.content.anim .kpi:nth-child(2){animation-delay:.03s}.content.anim .kpi:nth-child(3){animation-delay:.06s}.content.anim .kpi:nth-child(4){animation-delay:.09s}
+.content.anim .card{animation-delay:.06s}.content.anim .card~.card{animation-delay:.1s}
+.content.anim tbody tr{animation-duration:.28s;animation-delay:calc(var(--d,200)*.4ms + .06s)}
+.porte{animation-duration:.32s;animation-delay:calc(var(--i)*22ms)}
+/* passage d'une page à l'autre : fondu enchaîné, la barre du haut reste en place */
+html.passe #view{view-transition-name:page}
+html.passe .topnav{view-transition-name:barre}
+::view-transition-old(root),::view-transition-new(root){animation:none}
+::view-transition-old(root){opacity:0}
+::view-transition-old(page){animation:sortir .16s ease-in both}
+::view-transition-new(page){animation:entrer .3s var(--sortie) both}
+@keyframes sortir{to{opacity:0;transform:translateY(-6px)}}
+@keyframes entrer{from{opacity:0;transform:translateY(10px)}}
+html.passe #view>.top,html.passe .content.fadein,html.passe .content.anim .card,html.passe .content.anim .kpi{animation:none}
+/* barre de chargement en haut, seulement si la page tarde */
+#avance{position:fixed;top:0;left:0;height:3px;width:100%;z-index:70;background:var(--acc);transform-origin:left;transform:scaleX(0);opacity:0;pointer-events:none}
+#avance.on{opacity:1;transform:scaleX(.85);transition:transform 6s cubic-bezier(.1,.7,.2,1),opacity .2s}
+#avance.fin{opacity:0;transform:scaleX(1);transition:transform .2s ease-out,opacity .3s .15s}
+/* réponse immédiate au clic et au toucher */
+.btn:active,.porte:active,.ftm-aff:active,.tache:active{transform:scale(.975);transition-duration:.05s}
+a,button,tr.click{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+/* longues listes : le navigateur ne dessine que ce qui est à l'écran */
+.ftm-aff{content-visibility:auto;contain-intrinsic-size:auto 118px}
+html{scroll-behavior:auto}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}#avance{display:none}}
 </style>
 </head>
 <body>
@@ -986,7 +1022,28 @@ addEventListener('appinstalled', () => { $('#mobapp').hidden = true; $('#inst').
 let cur = {id: null, tab: 'synthese'};
 const TABS = [['synthese', 'Synthèse'], ['fiche', 'Fiche chantier'], ['ftm', 'Fiche FTM'], ['achats', 'Achats et commandes'], ['facturation', 'Facturation et trésorerie'], ['heures', 'Heures'], ['devis', 'Devis'], ['taches', 'Tâches'], ['journal', 'Historique']];
 const ALIAS = {retro: 'achats', factclient: 'facturation', bilan: 'synthese', commandes: 'achats', tresorerie: 'facturation', raf: 'heures'};
-async function ensure(id) { if (!cache[id]) cache[id] = await loadChantier(id); return cache[id]; }
+const enVol = {};
+async function ensure(id) { if (!cache[id]) { enVol[id] = enVol[id] || loadChantier(id).finally(() => { delete enVol[id]; }); cache[id] = await enVol[id]; } return cache[id]; }
+/* l'affaire se charge dès que la souris ou le doigt s'en approche : elle s'ouvre ensuite sans attente */
+let survol;
+const approche = (e) => { clearTimeout(survol); const a = ADMIN && e.target.closest && e.target.closest('a[href^="#/c/"],tr[data-go]'); if (!a) return; const id = (a.getAttribute('href') || a.dataset.go).split('/')[2]; survol = setTimeout(() => { ensure(id).catch(() => {}); }, e.type === 'touchstart' ? 0 : 90); };
+document.addEventListener('pointerover', approche);
+document.addEventListener('touchstart', approche, {passive: true});
+/* changement de page : fondu enchaîné et barre de chargement */
+const avance = document.createElement('div'); avance.id = 'avance'; document.body.appendChild(avance);
+let pageVue = location.hash.split('/').slice(0, 3).join('/'), passage = 0;
+function naviguer() {
+  const page = location.hash.split('/').slice(0, 3).join('/'), autre = page !== pageVue, n = ++passage; pageVue = page;
+  const attente = setTimeout(() => { avance.className = 'on'; }, 140);
+  const finir = () => { clearTimeout(attente); if (n === passage && avance.className === 'on') avance.className = 'fin'; };
+  const dessiner = () => { const p = route(); p.then(finir, finir); if (autre) scrollTo(0, 0); return p; };
+  if (!autre || RM || !document.startViewTransition) return dessiner();
+  document.documentElement.classList.add('passe');
+  /* jamais plus de 120 ms d'image figée, même si les données tardent */
+  const t = document.startViewTransition(() => Promise.race([dessiner().catch(() => {}), new Promise((r) => setTimeout(r, 120))]));
+  t.ready.catch(() => {});
+  t.finished.finally(() => { if (n === passage) document.documentElement.classList.remove('passe'); });
+}
 async function route() {
   closeDrawer(true);
   const ta = $('.tabs a.on', view); tabPrev = ta ? {x: ta.offsetLeft, w: ta.offsetWidth} : null; animPending = true;
@@ -1026,7 +1083,7 @@ $('#mobsel').addEventListener('change', (e) => { if (e.target.value) location.ha
 const aller = (o) => { location.hash = o.v; };
 $('#mobmenu').addEventListener('click', (e) => DD.ouvrir(e.currentTarget, [['#/', 'Toutes les affaires', !cur.page && !cur.id], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/achats', 'Planning achats', cur.page === 'achats'], ['#/fiches', 'Fiches FTM', cur.page === 'fiches'], ['#/recherche', 'Recherche globale', cur.page === 'recherche'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/journal', 'Historique', cur.page === 'journal']].filter(([v]) => ADMIN || v === '#/pointer' || v === '#/fiches').map(([v, l, sel]) => ({ v, l, sel })), aller));
 $('#mobq')?.addEventListener('click', (e) => DD.ouvrir(e.currentTarget, LIST.filter((c) => c.actif !== false).map((c) => ({ l: `${c.ref_code} · ${c.nom}`, s: c.client || '', v: `#/c/${c.id}/synthese`, sel: cur.id === c.id })), aller, true));
-addEventListener('hashchange', route);
+addEventListener('hashchange', naviguer);
 $('#addch').addEventListener('click', () => drawerChantier(null));
 
 /* ============ page d'accueil : portefeuille ============ */
@@ -1137,7 +1194,7 @@ function closeDrawer(now) {
   const d = $('#drawer'), s = $('#scrim'); if (d.hidden) return;
   d.classList.remove('on'); s.classList.remove('on');
   const fin = () => { d.hidden = true; s.hidden = true; d.innerHTML = ''; if (lastFocus && lastFocus.focus) lastFocus.focus(); };
-  if (now || RM) fin(); else setTimeout(fin, 220);
+  if (now || RM) fin(); else setTimeout(fin, 340);
 }
 $('#scrim').addEventListener('click', () => closeDrawer());
 addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
@@ -2189,13 +2246,23 @@ async function renderFiches(id) {
     return ftmVue($('#pane'), c);
   }
   view.innerHTML = `<div class="top"><div class="crumb">Groupe TIB</div><div class="th"><h1>Fiches FTM<div class="meta">Une fiche par affaire : les ouvrages, leurs caractéristiques et le coût des modifications</div></h1></div></div><div class="content" id="pane"><div class="loading">Chargement…</div></div>`;
+  if (fichesVues) dessinerFiches(fichesVues);
   let F = [];
   try { F = await q(db.from('fiches_ftm').select('*')); } catch (e) { toast(e.message, true); }
+  if (cur.page !== 'fiches' || location.hash.split('/')[2]) return;
+  const deja = fichesVues && JSON.stringify(fichesVues) === JSON.stringify(F);
+  fichesVues = F;
+  if (!deja || !$('#ftmq')) dessinerFiches(F);
+}
+let fichesVues = null;
+function dessinerFiches(F) {
+  const saisie = $('#ftmq') ? $('#ftmq').value : '';
   const par = new Map(F.map((x) => [x.chantier_id, x]));
   const L = [...LIST].sort((a, b) => String(a.ref_code).localeCompare(String(b.ref_code), 'fr', {numeric: true}));
   const pane = $('#pane'); if (!pane) return;
   pane.innerHTML = `<div class="ftm-barre"><input class="in" id="ftmq" type="search" placeholder="Rechercher une affaire" aria-label="Rechercher une affaire"></div><div class="ftm-liste">${L.map((x) => { const y = par.get(x.id), n = y ? (y.contenu.portes || []).length : 0; return `<a class="ftm-aff${y ? ' plein' : ''}" href="#/fiches/${x.id}" data-t="${esc(nrm(`${x.ref_code} ${x.nom} ${x.client || ''}`))}"><span class="plaque">${esc(x.ref_code)}</span><b>${esc(x.nom)}</b><small>${y ? `${n} ouvrage${n > 1 ? 's' : ''} · modifiée le ${D(y.modifie_le)}` : 'Fiche à créer'}</small></a>`; }).join('')}</div><div class="ftm-vide" id="ftm0" hidden>Aucune affaire ne correspond. Si elle n’est pas encore dans l’application, ajoutez-la depuis la page Affaires avec « Nouvelle affaire ».</div>`;
   $('#ftmq').addEventListener('input', (e) => { const t = nrm(e.target.value); $$('.ftm-aff', pane).forEach((a) => { a.hidden = !a.dataset.t.includes(t); }); $('#ftm0').hidden = !!$$('.ftm-aff', pane).some((a) => !a.hidden); });
+  if (saisie) { $('#ftmq').value = saisie; $('#ftmq').dispatchEvent(new Event('input')); }
 }
 async function ftmVue(pane, ch) {
   let row;
