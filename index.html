@@ -1185,7 +1185,7 @@ function dessinerHome(res, vieux) {
   const tm = s('marche'), tmg = s('marge'), nInc = act.filter(([, R]) => R.inc).length, OBJ = 0.15;
   const FL = [['cours', 'En cours', ([c, R]) => R && c.actif !== false], ['surv', 'À surveiller', ([c, R]) => R && c.actif !== false && !R.inc && (R.K.marge < 0 || R.K.mpct < OBJ || R.bad)], ['inc', 'À compléter', ([c, R]) => R && c.actif !== false && R.inc], ['arch', 'Archivées', ([c]) => c.actif === false], ['tout', 'Toutes', () => true]];
   const COLS = [['ref', 'Affaire', 'l'], ['client', 'Client', 'l'], ['marche', 'Marché HT'], ['avFact', 'Facturé'], ['mpct', 'Marge prévisionnelle'], ['nA', "Points d'attention", 'l']];
-  view.innerHTML = `<div class="top"><div class="crumb">Groupe TIB, TIB Interior</div><div class="th"><h1>Affaires<div class="meta">${act.length} en cours. Données Graneet relues chaque matin vers 7 h 45${vieux ? ', actualisation en cours…' : '.'}</div></h1><button class="btn" type="button" id="addch2">Nouvelle affaire</button><button class="btn sec" type="button" id="dimpt">Importer les dossiers</button></div><div style="height:16px"></div></div>
+  view.innerHTML = `<div class="top"><div class="crumb">Groupe TIB, TIB Interior</div><div class="th"><h1>Affaires<div class="meta">${act.length} en cours${vieux ? ', actualisation en cours…' : '.'}</div></h1><button class="btn" type="button" id="addch2">Nouvelle affaire</button><button class="btn sec" type="button" id="dimpt">Importer les dossiers</button></div><div style="height:16px"></div></div>
   <div class="content${anim ? ' fadein' : ''}">
     <div class="kpis">
       ${kpi('Marché total HT', E0(tm), 'Somme des marchés Graneet')}
@@ -1274,14 +1274,14 @@ const dfoot = (extra = '') => `<div class="df">${extra}<span style="flex:1"></sp
 /* ---------- Paramètres / nouvelle affaire ---------- */
 function drawerChantier(c) {
   const isNew = !c; c = c || {};
-  openDrawer(`<form id="fch" style="display:contents">${dhead(isNew ? 'Nouvelle affaire' : 'Paramètres de l\'affaire', isNew ? 'Ses données Graneet arriveront à la mise à jour de demain matin (7 h 45).' : esc(c.ref_code + ' · ' + c.nom))}
+  openDrawer(`<form id="fch" style="display:contents">${dhead(isNew ? 'Nouvelle affaire' : 'Paramètres de l\'affaire', isNew ? 'Indiquez son ID projet Graneet pour la relier.' : esc(c.ref_code + ' · ' + c.nom))}
     <div class="db">
       <div class="frow"><label class="fld"><span>N° d'affaire</span><input class="in" name="ref_code" required value="${esc(c.ref_code || '')}"></label><label class="fld"><span>ID projet Graneet</span><input class="in" name="graneet_project_id" type="number" value="${c.graneet_project_id || ''}"><small>Le nombre dans l'adresse : app.graneet.fr/projects/<b>195858</b>/…</small></label></div>
       <label class="fld"><span>Nom du chantier</span><input class="in" name="nom" required value="${esc(c.nom || '')}"></label>
       <div class="frow"><label class="fld"><span>Client</span><input class="in" name="client" value="${esc(c.client || '')}"></label><label class="fld"><span>Société</span><input class="in" name="societe" value="${esc(c.societe || '')}"></label></div>
       <label class="fld"><span>Adresse</span><input class="in" name="adresse" value="${esc(c.adresse || '')}"></label>
       ${isNew ? '' : (() => { const p = Object.assign({objectif: 0.15, heures_semaine: 42}, cache[c.id].S.parametres || {}); return `<div class="frow"><label class="fld"><span>Objectif de marge direction (%)</span><input class="in" name="objectif" type="number" step="0.1" value="${r2(p.objectif * 100)}"><small>Marge prévue par défaut de chaque famille d'achat.</small></label><label class="fld"><span>Heures par semaine et par personne</span><input class="in" name="heures_semaine" type="number" step="0.5" value="${p.heures_semaine}"><small>Sert au reste à faire MO (effectif × heures).</small></label></div>
-      <label class="fld" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="actif" ${c.actif === false ? '' : 'checked'}> <span>Affaire active (mise à jour Graneet chaque matin)</span></label>`; })()}
+      <label class="fld" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="actif" ${c.actif === false ? '' : 'checked'}> <span>Affaire active</span></label>`; })()}
     </div>${dfoot()}</form>`, (d) => {
     $('#fch', d).addEventListener('submit', async (ev) => {
       ev.preventDefault(); const f = new FormData(ev.target);
@@ -1335,7 +1335,7 @@ function tSynthese(pane, X, R) {
   </div></details>
   <div class="card docs" style="margin:16px 0"><div class="hd"><h2>Documents de l'affaire</h2><span class="sub">Cliquez pour voir le détail${gLien(X.ch.graneet_project_id && '/projects/' + X.ch.graneet_project_id + '/documents', 'Documents Graneet')}</span></div>${docs}</div>
   <div class="g32">
-    <div class="card"><div class="hd"><h2>Marge prévisionnelle dans le temps</h2><span class="sub">Un point par jour (mise à jour du matin et saisies)</span></div><div class="bd"><div class="fig" id="fmarge"></div></div></div>
+    <div class="card"><div class="hd"><h2>Marge prévisionnelle dans le temps</h2><span class="sub">Selon les lectures Graneet et les saisies</span></div><div class="bd"><div class="fig" id="fmarge"></div></div></div>
     <div class="card"><div class="hd"><h2>Points d'attention</h2><span class="b ${R.alerts.length ? 'warn' : 'ok'}">${R.alerts.length || 'RAS'}</span></div>
       <div class="alerts">${R.alerts.map(([l, t, go]) => `<div class="al ${l}"><i></i><span>${t}</span><a href="#/c/${cur.id}/${go}">Voir</a></div>`).join('') || '<div class="empty">Aucun point d\'attention.</div>'}</div></div>
   </div>
@@ -1998,7 +1998,7 @@ async function renderPilotage() {
   const jours = [...new Set(A.flatMap(([, X]) => X.histo.map((h) => h.jour)))].sort();
   const courbe = jours.map((d) => [d, A.reduce((s, [, X]) => { let v = 0; for (const h of X.histo) if (h.jour <= d) v = +h.marge; return s + v; }, 0)]);
   const ans = [...new Set(A.flatMap(([, , R]) => [...R.cmds, ...R.sans].map((o) => (o.d || '').slice(0, 4))).filter((y) => /^20\d\d$/.test(y) && y <= an))].sort().reverse();
-  view.innerHTML = enTete('Tableau de bord', `${A.length} affaires en cours · calculé avec les données Graneet du matin et les saisies du site`) + `<div class="content fadein">
+  view.innerHTML = enTete('Tableau de bord', `${A.length} affaires en cours · calculé avec les données Graneet et les saisies du site`) + `<div class="content fadein">
     <div class="kpis">${kpi('Marge prévisionnelle totale', E0(tmg), tm ? P(tmg / tm) + ' du marché (' + E0(tm) + ')' : '', tmg < 0, true)}${kpi('Affaires en marge négative', String(nNeg), 'sur ' + A.length + ' en cours', nNeg > 0)}${kpi('Retards de paiement clients', E0(lateTot), `${late.length} ${pl(late.length, 'situation')} ${pl(late.length, 'échue')} (TTC)`, lateTot > 0)}${kpi('Reste à facturer fournisseurs', E0(nfTot), `${nf.length} ${pl(nf.length, 'commande')} pas encore ${pl(nf.length, 'facturée')}`)}</div>
     ${tresoPrev(A)}
     <div class="g2">

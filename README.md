@@ -11,4 +11,4 @@ Site de suivi des affaires de TIB CONSTRUCTION (marché, facturation, commandes,
 - `CLAUDE.md` : règles pour les sessions Claude sur ce repo
 
 ## Synchro automatique
-Une tâche planifiée récupère chaque matin les données Graneet (lecture seule) et met à jour Supabase ; le site les affiche directement.
+La mise à jour depuis Graneet (lecture seule, vers Supabase) se fait par une tâche planifiée, désactivée pour le moment ; le site affiche les dernières données reçues.
