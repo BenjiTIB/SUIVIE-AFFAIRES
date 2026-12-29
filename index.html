@@ -693,6 +693,23 @@ a,button,tr.click{-webkit-tap-highlight-color:transparent;touch-action:manipulat
 .ftm-aff{content-visibility:auto;contain-intrinsic-size:auto 118px}
 html{scroll-behavior:auto}
 @media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}#avance{display:none}}
+
+/* ============ assistant ============ */
+.asb{position:fixed;right:18px;bottom:18px;z-index:35;display:flex;align-items:center;gap:8px;height:48px;padding:0 18px;border:1px solid rgba(201,183,156,.35);border-radius:24px;background:#16181b;color:#fff;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.28);transition:transform .2s}
+.asb:hover{transform:translateY(-2px)}
+.asp{position:fixed;right:18px;bottom:76px;z-index:36;width:min(390px,calc(100vw - 24px));height:min(560px,calc(100dvh - 160px));display:flex;flex-direction:column;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.3);overflow:hidden;animation:ddin .18s ease-out}
+.asp[hidden]{display:none}
+.ash{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.ash b{flex:1}.ash button{background:none;border:0;color:var(--mut);font:inherit;cursor:pointer;padding:4px 8px}
+.asm{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+.asm p{margin:0;padding:9px 12px;border-radius:14px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;background:var(--line2);align-self:flex-start}
+.asm p.moi{align-self:flex-end;background:#16181b;color:#fff}
+.asm p.err{color:var(--bad)}
+.asm .ex{align-self:flex-start;background:none;border:1px solid var(--line);border-radius:14px;padding:7px 12px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;text-align:left}
+.asf{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+.asf input{flex:1;min-width:0;height:42px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-size:16px;background:var(--panel);color:var(--ink)}
+.asn{padding:0 12px 8px;font-size:11.5px;color:var(--mut)}
+@media print{.asb,.asp{display:none!important}}
 </style>
 </head>
 <body>
@@ -2380,8 +2397,33 @@ async function tTaches(pane, X) {
 // Connexion désactivée temporairement : passer à true pour la réactiver
 // (et supprimer les policies anon_temp_* dans Supabase).
 const AUTH_ACTIVE = true;
+/* assistant (Gemini, appelé par la fonction Supabase « assistant » qui seule connaît la clé) : administrateurs */
+function installerAssistant() {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'asb'; b.textContent = '💬 Assistant'; b.setAttribute('aria-expanded', 'false');
+  const p = document.createElement('section'); p.className = 'asp'; p.hidden = true; p.setAttribute('aria-label', 'Assistant');
+  p.innerHTML = '<div class="ash"><b>Assistant</b><button type="button" data-a="vider">Effacer</button><button type="button" data-a="fermer" aria-label="Fermer">×</button></div><div class="asm" role="log" aria-live="polite"></div><form class="asf"><input maxlength="1000" placeholder="Votre question…" aria-label="Votre question" autocomplete="off"><button type="submit" class="btn">Envoyer</button></form><div class="asn">Réponses générées par Google Gemini à partir de vos affaires et commandes : à vérifier.</div>';
+  document.body.append(p, b);
+  const zone = $('.asm', p), champ = $('input', p); let fil = [], occupe = false;
+  const bulle = (t, c) => { const e = document.createElement('p'); e.textContent = t; if (c) e.className = c; zone.append(e); zone.scrollTop = zone.scrollHeight; return e; };
+  const accueil = () => { zone.innerHTML = ''; bulle('Bonjour, posez-moi une question sur vos affaires et vos achats.'); for (const q of ['Quels achats sont en retard ?', 'Que reste-t-il à commander sur le 25007 ?', 'Où saisir une date d’achat ?']) { const x = document.createElement('button'); x.type = 'button'; x.className = 'ex'; x.textContent = q; x.onclick = () => envoyer(q); zone.append(x); } };
+  const ouvrir = (v) => { p.hidden = !v; b.setAttribute('aria-expanded', v); if (v) champ.focus(); else b.focus(); };
+  async function envoyer(q) {
+    q = q.trim(); if (!q || occupe) return; occupe = true; champ.value = ''; $$('.ex', zone).forEach((x) => x.remove());
+    bulle(q, 'moi'); fil.push({role: 'user', texte: q}); const att = bulle('…');
+    let r;
+    try { const {data, error} = await db.functions.invoke('assistant', {body: {messages: fil}}); if (error) throw error; r = data; } catch (e) { r = {erreur: 'Assistant injoignable, réessayez.'}; }
+    if (r && r.texte) { att.textContent = r.texte; fil.push({role: 'model', texte: r.texte}); } else { att.textContent = (r && r.erreur) || 'Pas de réponse.'; att.className = 'err'; fil.pop(); }
+    zone.scrollTop = zone.scrollHeight; occupe = false;
+  }
+  b.onclick = () => ouvrir(p.hidden);
+  $('[data-a="fermer"]', p).onclick = () => ouvrir(false);
+  $('[data-a="vider"]', p).onclick = () => { if (occupe) return; fil = []; accueil(); };
+  p.addEventListener('keydown', (e) => { if (e.key === 'Escape') ouvrir(false); });
+  $('form', p).addEventListener('submit', (e) => { e.preventDefault(); envoyer(champ.value); });
+  accueil();
+}
 (async () => {
-  if (!AUTH_ACTIVE) { ADMIN = true; route(); return; }
+  if (!AUTH_ACTIVE) { ADMIN = true; installerAssistant(); route(); return; }
   const { data: { session } } = await db.auth.getSession();
   if (!session) {
     document.body.classList.add('nolog');
@@ -2415,6 +2457,7 @@ const AUTH_ACTIVE = true;
   ME = { email: u.email, nom: p && p.nom };
   ADMIN = !!p && p.role === 'admin';
   if (!ADMIN) document.body.classList.add('saisie');
+  else installerAssistant();
   const mb = $('#moibox');
   if (mb) {
     mb.innerHTML = `<div style="font-size:.85em;margin:6px 0">Connecté : <b>${esc(who())}</b>${ADMIN ? ' (admin)' : ''}</div><button type="button" class="btn" id="logout">Se déconnecter</button>`;
