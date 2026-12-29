@@ -666,6 +666,7 @@ html:not([data-theme=dark]) tbody tr:hover td{background:#f5eee2}
 .ftm-puces{margin-bottom:14px;max-width:100%;flex-wrap:wrap}.ftms td .num{font-family:var(--t-titre);font-size:14px;font-weight:700;white-space:nowrap}
 .docs td{white-space:normal;vertical-align:top}.docs td:first-child{min-width:230px}.card>.hd.docs-hd{flex-wrap:wrap}.card>.hd.docs-hd h2{flex:1 1 100%;min-width:0}.docs td:not(.g),.docs th:not(.g){text-align:right}.docs td.g,.docs th.g{text-align:left}.docs tr[data-d]{cursor:pointer}.docs tr[data-d]:hover td{background:var(--line2)}.docs tr.vieux td{opacity:.55}.docs tr.grp td{background:var(--line2);font-weight:700;text-align:left}.docs .sm{overflow-wrap:anywhere}
 .docs-outils{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px}.docs-av{padding:0 16px 12px;font-size:13px;color:var(--mut)}.docs-cases{display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.els td,.els th{text-align:left}.els td.n,.els th.n{text-align:right}.els td.des{min-width:220px;white-space:normal}.els select.in{width:auto;min-width:140px;padding:4px 8px}.els tr[data-e]{cursor:pointer}.els tr[data-e]:hover td{background:var(--line2)}.els-lot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 16px 12px}.els-lot .in{width:auto}.afaire td{text-align:left;white-space:normal}.afaire td.n{text-align:right;white-space:nowrap}
 a.elan{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-weight:700;white-space:nowrap;box-sizing:border-box}
 a.elan svg{width:24px;height:24px;flex:none}
 .taches{display:flex;flex-direction:column;gap:8px}
@@ -1061,7 +1062,7 @@ $('#mobapp').addEventListener('click', installer);
 if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('#mobapp').hidden = true;
 addEventListener('appinstalled', () => { $('#mobapp').hidden = true; $('#inst').hidden = true; toast('Application installée'); });
 let cur = {id: null, tab: 'synthese'};
-const TABS = [['synthese', 'Synthèse'], ['fiche', 'Fiche chantier'], ['ftm', 'Fiche FTM'], ['documents', 'Documents'], ['achats', 'Achats et commandes'], ['facturation', 'Facturation et trésorerie'], ['heures', 'Heures'], ['devis', 'Devis'], ['taches', 'Tâches'], ['journal', 'Historique']];
+const TABS = [['synthese', 'Synthèse'], ['fiche', 'Fiche chantier'], ['ftm', 'Fiche FTM'], ['documents', 'Documents'], ['elements', 'Profilés et éléments'], ['achats', 'Achats et commandes'], ['facturation', 'Facturation et trésorerie'], ['heures', 'Heures'], ['devis', 'Devis'], ['taches', 'Tâches'], ['journal', 'Historique']];
 const ALIAS = {retro: 'achats', factclient: 'facturation', bilan: 'synthese', commandes: 'achats', tresorerie: 'facturation', raf: 'heures'};
 const enVol = {};
 async function ensure(id) { if (!cache[id]) { enVol[id] = enVol[id] || loadChantier(id).finally(() => { delete enVol[id]; }); cache[id] = await enVol[id]; } return cache[id]; }
@@ -1099,6 +1100,7 @@ async function route() {
   } else if (h[0] === 'heures' || h[0] === 'pointer') { cur = {id: null, page: 'pointer'}; renderPointer(); }
   else if (h[0] === 'fiches') { cur = {id: null, page: 'fiches'}; renderNav(); renderFiches(h[1]); }
   else if (h[0] === 'pilotage') { cur = {id: null, page: 'pilotage'}; renderNav(); await renderPilotage(); }
+  else if (h[0] === 'afaire') { cur = {id: null, page: 'afaire'}; renderNav(); await renderAFaire(); }
   else if (h[0] === 'achats') { cur = {id: null, page: 'achats'}; renderNav(); await renderPlanning(); }
   else if (h[0] === 'rapport') { cur = {id: null, page: 'rapport'}; renderNav(); renderRapport(h[1]); }
   else if (h[0] === 'journal') { cur = {id: null, page: 'journal'}; renderNav(); renderJournalG(); }
@@ -1108,9 +1110,9 @@ async function route() {
 }
 function renderNav() {
   const item = (c) => { const X = cache[c.id]; const K = X ? calc(X).K : (HOME && HOME.rows && (HOME.rows.find((r) => r.id === c.id) || {}).K); return `<a href="#/c/${c.id}/${cur.id === c.id ? cur.tab : 'synthese'}" class="${cur.id === c.id ? 'on' : ''}" data-s="${cleS(c)}"${c.actif === false ? ' data-arch hidden' : ''} title="${esc(c.ref_code)} · ${esc(c.nom)}${c.actif === false ? ' (archivée)' : ''}"><span class="rf">${esc(c.ref_code)}</span><span class="nm">${esc(c.nom)}</span>${K ? `<span class="mg${K.marge < 0 ? ' neg' : ''}">${P(K.mpct)}</span>` : ''}</a>`; };
-  $('#navtop').innerHTML = [['#/', 'Affaires', !cur.page], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/achats', 'Planning achats', cur.page === 'achats'], ['#/fiches', 'Fiches FTM', cur.page === 'fiches'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/journal', 'Historique', cur.page === 'journal'], ['#/recherche', 'Recherche', cur.page === 'recherche']].filter(([h]) => ADMIN || h === '#/pointer' || h === '#/fiches').map(([h, l, on]) => `<a href="${h}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${l}</a>`).join('');
+  $('#navtop').innerHTML = [['#/', 'Affaires', !cur.page], ['#/afaire', 'À faire', cur.page === 'afaire'], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/achats', 'Planning achats', cur.page === 'achats'], ['#/fiches', 'Fiches FTM', cur.page === 'fiches'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/journal', 'Historique', cur.page === 'journal'], ['#/recherche', 'Recherche', cur.page === 'recherche']].filter(([h]) => ADMIN || h === '#/pointer' || h === '#/fiches').map(([h, l, on]) => `<a href="${h}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${l}</a>`).join('');
   $('#nav').innerHTML = LIST.map(item).join('') || '<div style="padding:8px 10px;font-size:12.5px">Aucune affaire</div>';
-  $('#mobsel').innerHTML = !ADMIN ? `<option value="#/pointer"${cur.page === 'pointer' ? ' selected' : ''}>Pointage des heures</option><option value="#/fiches"${cur.page === 'fiches' ? ' selected' : ''}>Fiches FTM</option>` : `<option value="" hidden${cur.id ? '' : ' selected'}>${({pilotage: 'Tableau de bord', achats: 'Planning achats', recherche: 'Recherche globale', pointer: 'Pointage des heures', rapport: 'Rapport mensuel', journal: 'Historique des modifications'})[cur.page] || 'Choisir une affaire…'}</option>` + LIST.filter((c) => c.actif !== false || cur.id === c.id).map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
+  $('#mobsel').innerHTML = !ADMIN ? `<option value="#/pointer"${cur.page === 'pointer' ? ' selected' : ''}>Pointage des heures</option><option value="#/fiches"${cur.page === 'fiches' ? ' selected' : ''}>Fiches FTM</option>` : `<option value="" hidden${cur.id ? '' : ' selected'}>${({afaire: 'À faire', pilotage: 'Tableau de bord', achats: 'Planning achats', recherche: 'Recherche globale', pointer: 'Pointage des heures', rapport: 'Rapport mensuel', journal: 'Historique des modifications'})[cur.page] || 'Choisir une affaire…'}</option>` + LIST.filter((c) => c.actif !== false || cur.id === c.id).map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
   filtrer();
 }
 /* recherche d'affaire (n°, nom, client) : filtre le menu et le tableau d'accueil ; Entrée ouvre la 1re */
@@ -1122,7 +1124,7 @@ document.addEventListener('keydown', (e) => { if (e.key === '/' && !e.target.clo
 $('#mobsel').addEventListener('change', (e) => { if (e.target.value) location.hash = e.target.value; });
 /* mobile : ☰ ouvre les pages, 🔍 cherche une affaire (n°, nom, client) */
 const aller = (o) => { location.hash = o.v; };
-$('#mobmenu').addEventListener('click', (e) => DD.ouvrir(e.currentTarget, [['#/', 'Toutes les affaires', !cur.page && !cur.id], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/achats', 'Planning achats', cur.page === 'achats'], ['#/fiches', 'Fiches FTM', cur.page === 'fiches'], ['#/recherche', 'Recherche globale', cur.page === 'recherche'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/journal', 'Historique', cur.page === 'journal']].filter(([v]) => ADMIN || v === '#/pointer' || v === '#/fiches').map(([v, l, sel]) => ({ v, l, sel })), aller));
+$('#mobmenu').addEventListener('click', (e) => DD.ouvrir(e.currentTarget, [['#/', 'Toutes les affaires', !cur.page && !cur.id], ['#/afaire', 'À faire', cur.page === 'afaire'], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/achats', 'Planning achats', cur.page === 'achats'], ['#/fiches', 'Fiches FTM', cur.page === 'fiches'], ['#/recherche', 'Recherche globale', cur.page === 'recherche'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/journal', 'Historique', cur.page === 'journal']].filter(([v]) => ADMIN || v === '#/pointer' || v === '#/fiches').map(([v, l, sel]) => ({ v, l, sel })), aller));
 $('#mobq')?.addEventListener('click', (e) => DD.ouvrir(e.currentTarget, LIST.filter((c) => c.actif !== false).map((c) => ({ l: `${c.ref_code} · ${c.nom}`, s: c.client || '', v: `#/c/${c.id}/synthese`, sel: cur.id === c.id })), aller, true));
 addEventListener('hashchange', naviguer);
 $('#addch').addEventListener('click', () => drawerChantier(null));
@@ -1221,7 +1223,7 @@ function renderChantier(anim) {
   $('#xls').addEventListener('click', () => exportExcel(X, R));
   $('#pdf').addEventListener('click', () => print());
   const pane = $('#pane');
-  const PARTS = {synthese: [['synthese', tSynthese], ['bilan', tBilan]], achats: [['retro', tRetro], ['achats', tAchats], ['commandes', tCommandes]], facturation: [['factclient', tFactClient], ['facturation', tFacturation], ['tresorerie', tTreso]], heures: [['heures', tHeures], ['raf', tRaf]], devis: [['devis', tDevis]], fiche: [['fiche', tFiche]], ftm: [['ftm', tFtm]], journal: [['journal', tJournal]], taches: [['taches', tTaches]], documents: [['documents', tDocs]]}[cur.tab];
+  const PARTS = {synthese: [['synthese', tSynthese], ['bilan', tBilan]], achats: [['retro', tRetro], ['achats', tAchats], ['commandes', tCommandes]], facturation: [['factclient', tFactClient], ['facturation', tFacturation], ['tresorerie', tTreso]], heures: [['heures', tHeures], ['raf', tRaf]], devis: [['devis', tDevis]], fiche: [['fiche', tFiche]], ftm: [['ftm', tFtm]], journal: [['journal', tJournal]], taches: [['taches', tTaches]], documents: [['documents', tDocs]], elements: [['elements', tElements]]}[cur.tab];
   pane.innerHTML = PARTS.map(([k]) => `<section class="tsec" id="sec-${k}"></section>`).join('');
   PARTS.forEach(([k, f]) => f($('#sec-' + k), X, R));
   if (cur.sec) { const s = $('#sec-' + cur.sec); cur.sec = null; if (s) setTimeout(() => s.scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'start'}), 60); }
@@ -1534,7 +1536,7 @@ function csvDl(nom, rows, cols) { const s = [cols.join(';')].concat(rows.map(r =
 const opts = (l, v) => l.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
 const fl = (lbl, html) => `<label class="fld"><span>${lbl}</span>${html}</label>`;
 const inp = (n, v, t = 'text') => `<input class="in" type="${t}" name="${n}" value="${esc(v ?? '')}"${t === 'number' ? ' step="0.01"' : ''}>`;
-const COLS_ACH = 'id,chantier_id,type_devis,famille,nom,quantite,unite,prix_unitaire,montant_ht,fournisseur,commentaire,statut,date_cible,delai_rappel,date_livraison,num_commande,num_factures,montant_facture';
+const COLS_ACH = 'id,chantier_id,type_devis,famille,nom,quantite,unite,prix_unitaire,montant_ht,fournisseur,commentaire,statut,date_cible,delai_rappel,date_livraison,num_commande,num_factures,montant_facture,echeance,paye_le';
 const TYPES_DEVIS = ['Cde de base', 'Avenant 1', 'Avenant 2', 'Avenant 3', 'Avenant 4'];
 const attente = (o) => ['À commander', 'Demande de prix'].includes(o.statut);
 const retardAch = (o) => attente(o) && !!o.date_cible && o.date_cible < auj();
@@ -1632,8 +1634,8 @@ function drawerTable(table, o, titre, corps, lire) {
   });
 }
 function drawerAchat(o, fams = []) {
-  drawerTable('commandes_achats', o, 'Débours', `<div class="frow">${fl('Type', `<select class="in" name="type_devis">${opts(TYPES_DEVIS, o.type_devis)}</select>`)}${fl('Famille', `<input class="in" name="famille" list="afams" required value="${esc(o.famille || '')}"><datalist id="afams">${fams.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>`)}</div>${fl('Désignation', inp('nom', o.nom))}<div class="frow">${fl('Quantité', inp('quantite', o.quantite, 'number'))}${fl('Unité', inp('unite', o.unite))}</div><div class="frow">${fl('Prix unitaire HT', inp('prix_unitaire', o.prix_unitaire, 'number'))}${fl('Montant HT', inp('montant_ht', o.montant_ht, 'number'))}</div>${fl('Fournisseur', inp('fournisseur', o.fournisseur))}<div class="frow">${fl('Date d\'achat prévue', inp('date_cible', o.date_cible, 'date'))}${fl('Rappel (jours avant)', inp('delai_rappel', o.delai_rappel ?? 14, 'number'))}</div><div class="frow">${fl('Statut', `<select class="in" name="statut">${opts(ST_ACH, o.statut)}</select>`)}${fl('Livraison', inp('date_livraison', o.date_livraison, 'date'))}</div><div class="frow">${fl('N° commande', inp('num_commande', o.num_commande))}${fl('N° factures', inp('num_factures', o.num_factures))}</div>${fl('Montant facturé HT', inp('montant_facture', o.montant_facture, 'number'))}${fl('Commentaire', `<textarea class="in" name="commentaire">${esc(o.commentaire || '')}</textarea>`)}`,
-    (g, n) => ({type_devis: g('type_devis') || 'Cde de base', famille: g('famille'), nom: g('nom') || g('famille') || 'Débours', quantite: n('quantite'), unite: g('unite'), prix_unitaire: n('prix_unitaire'), montant_ht: n('quantite') !== null && n('prix_unitaire') !== null ? r2(n('quantite') * n('prix_unitaire')) : n('montant_ht'), fournisseur: g('fournisseur'), date_cible: g('date_cible'), delai_rappel: n('delai_rappel') ?? 14, statut: g('statut'), date_livraison: g('date_livraison'), num_commande: g('num_commande'), num_factures: g('num_factures'), montant_facture: n('montant_facture'), commentaire: g('commentaire'), modifie_le: new Date().toISOString()}));
+  drawerTable('commandes_achats', o, 'Débours', `<div class="frow">${fl('Type', `<select class="in" name="type_devis">${opts(TYPES_DEVIS, o.type_devis)}</select>`)}${fl('Famille', `<input class="in" name="famille" list="afams" required value="${esc(o.famille || '')}"><datalist id="afams">${fams.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>`)}</div>${fl('Désignation', inp('nom', o.nom))}<div class="frow">${fl('Quantité', inp('quantite', o.quantite, 'number'))}${fl('Unité', inp('unite', o.unite))}</div><div class="frow">${fl('Prix unitaire HT', inp('prix_unitaire', o.prix_unitaire, 'number'))}${fl('Montant HT', inp('montant_ht', o.montant_ht, 'number'))}</div>${fl('Fournisseur', inp('fournisseur', o.fournisseur))}<div class="frow">${fl('Date d\'achat prévue', inp('date_cible', o.date_cible, 'date'))}${fl('Rappel (jours avant)', inp('delai_rappel', o.delai_rappel ?? 14, 'number'))}</div><div class="frow">${fl('Statut', `<select class="in" name="statut">${opts(ST_ACH, o.statut)}</select>`)}${fl('Livraison', inp('date_livraison', o.date_livraison, 'date'))}</div><div class="frow">${fl('N° commande', inp('num_commande', o.num_commande))}${fl('N° factures', inp('num_factures', o.num_factures))}</div>${fl('Montant facturé HT', inp('montant_facture', o.montant_facture, 'number'))}<div class="frow">${fl('À payer avant le', inp('echeance', o.echeance, 'date'))}${fl('Payé le', inp('paye_le', o.paye_le, 'date'))}</div>${fl('Commentaire', `<textarea class="in" name="commentaire">${esc(o.commentaire || '')}</textarea>`)}`,
+    (g, n) => ({type_devis: g('type_devis') || 'Cde de base', famille: g('famille'), nom: g('nom') || g('famille') || 'Débours', quantite: n('quantite'), unite: g('unite'), prix_unitaire: n('prix_unitaire'), montant_ht: n('quantite') !== null && n('prix_unitaire') !== null ? r2(n('quantite') * n('prix_unitaire')) : n('montant_ht'), fournisseur: g('fournisseur'), date_cible: g('date_cible'), delai_rappel: n('delai_rappel') ?? 14, statut: g('statut'), date_livraison: g('date_livraison'), num_commande: g('num_commande'), num_factures: g('num_factures'), montant_facture: n('montant_facture'), echeance: g('echeance'), paye_le: g('paye_le'), commentaire: g('commentaire'), modifie_le: new Date().toISOString()}));
 }
 
 /* ---------- Planning achats, toutes affaires ---------- */
@@ -2207,7 +2209,7 @@ async function tFiche(pane, X) {
 
 /* ---------- Historique ---------- */
 const JRN = (() => {
-  const lab = {saisies: 'Saisie', reste_engager: 'Reste à engager', planning_mo: 'Planning MO', pointages: 'Pointage', devis_lignes: 'Devis', fiches_ftm: 'Fiche FTM', documents: 'Document', commandes_achats: 'Débours et commandes'}, op = {INSERT: 'Ajout', UPDATE: 'Modification', DELETE: 'Suppression'};
+  const lab = {saisies: 'Saisie', reste_engager: 'Reste à engager', planning_mo: 'Planning MO', pointages: 'Pointage', devis_lignes: 'Devis', fiches_ftm: 'Fiche FTM', documents: 'Document', commandes_achats: 'Débours et commandes', elements: 'Profilé ou élément'}, op = {INSERT: 'Ajout', UPDATE: 'Modification', DELETE: 'Suppression'};
   const nice = (k) => ({conducteur: 'conducteur de travaux', chef: 'chef de chantier', contact: 'contact client', tel: 'téléphone', debut: 'début', fin: 'fin prévue', acces: 'accès et consignes', notes: 'notes', couverture: 'photo de couverture', famille: 'famille', far_force: 'reste à facturer forcé', commentaire: 'remarque', part2_famille: '2ᵉ famille', part2_montant: 'montant 2ᵉ famille', marge_prevue: 'marge prévue', avancement: 'avancement', taux_vente: 'taux vente', taux_revient: 'taux revient', provision_heures: 'provision risque', objectif: 'objectif', heures_semaine: 'heures/semaine'}[k] || k);
   const objet = (cle) => cle === 'fiche' ? 'Fiche chantier' : cle.startsWith('cmd:') ? 'Commande ' + cle.slice(4) : cle.startsWith('famille:') ? 'Famille ' + cle.slice(8) : cle.startsWith('poste:') ? 'Poste ' + cle.slice(6) : cle;
   const court = (v) => v === undefined || v === null || v === '' ? '∅' : esc(String(Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : v).slice(0, 40));
@@ -2218,7 +2220,7 @@ const JRN = (() => {
     return R; };
   const what = (r) => { const a = r.apres || r.avant || {};
     if (r.table_modifiee === 'fiches_ftm') { const av = (r.avant || {}).contenu || {}, ap = (r.apres || {}).contenu || {}, R = [...liste(av.portes, ap.portes, 'repere'), ...liste(av.lots, ap.lots, 'nom'), ...ecarts(av.tete, ap.tete)]; return R.slice(0, 6).join(' · ') + (R.length > 6 ? ` · et ${R.length - 6} autre(s)` : '') || 'aucun changement'; }
-    if (r.table_modifiee === 'documents' || r.table_modifiee === 'commandes_achats') { const nom = `<b>${esc(a.titre || a.nom || '')}</b>`; return r.operation === 'UPDATE' ? `${nom} · ${ecarts(r.avant, r.apres).join(' · ') || ((r.avant || {}).stockage !== (r.apres || {}).stockage ? 'fichier mis en ligne' : 'aucun changement')}` : nom; }
+    if (r.table_modifiee === 'documents' || r.table_modifiee === 'commandes_achats' || r.table_modifiee === 'elements') { const nom = `<b>${esc(a.titre || a.nom || a.designation || '')}</b>`; return r.operation === 'UPDATE' ? `${nom} · ${ecarts(r.avant, r.apres).join(' · ') || ((r.avant || {}).stockage !== (r.apres || {}).stockage ? 'fichier mis en ligne' : 'aucun changement')}` : nom; }
     if (r.table_modifiee === 'saisies') { const av = (r.avant || {}).valeur || {}, ap = (r.apres || {}).valeur || {}; const ch = [...new Set([...Object.keys(av), ...Object.keys(ap)])].filter((k) => JSON.stringify(av[k]) !== JSON.stringify(ap[k])); const fv = (k, v) => v === undefined || v === null ? '∅' : ['marge_prevue', 'avancement', 'objectif'].includes(k) && typeof v === 'number' ? P(v) : ['far_force', 'part2_montant'].includes(k) && typeof v === 'number' ? E(v) : esc(v);
       return `<b>${esc(objet(a.cle))}</b> · ${ch.map((k) => `${esc(nice(k))} : ${fv(k, av[k])} → ${fv(k, ap[k])}`).join(' · ') || 'aucun changement'}`; }
     if (r.table_modifiee === 'pointages') return `${esc(a.personne)} · ${esc(a.poste)} · S${a.semaine}/${a.annee} · ${H(+a.heures)}`;
@@ -2266,6 +2268,194 @@ function lineChart(el, series, opt = {}) {
     ov.addEventListener('pointerleave', () => { tip.hidden = true; cl.setAttribute('visibility', 'hidden'); });
   };
   draw(); watch(el, draw);
+}
+
+/* ============ profilés et éléments à acheter, livrer, poser, payer ============ */
+const EL_ST = ['À commander', 'Demande de prix', 'Commandé', 'Livré', 'Posé', 'Annulé'];
+const elAttente = (e) => e.statut === 'À commander' || e.statut === 'Demande de prix';
+const elMontant = (e) => e.quantite != null && e.prix_unitaire != null ? r2(e.quantite * e.prix_unitaire) : 0;
+const elAPayer = (e) => e.statut !== 'Annulé' && !e.paye_le && !!(e.facture_num || e.montant_facture || e.echeance);
+const elRetard = (e) => elAttente(e) ? !!e.date_commande && e.date_commande < auj() : e.statut === 'Commandé' && !!e.date_livraison && e.date_livraison < auj();
+const elDim = (e) => e.hauteur || e.largeur ? [e.hauteur, e.largeur].map((v) => v == null ? '?' : fr(+v, 0)).join(' × ') : '';
+async function tousLes(requete) {
+  const L = [];
+  for (let i = 0; ; i += 1000) {
+    let r = requete(); if (r.range) r = r.range(i, i + 999);
+    const lot = await q(r); L.push(...lot);
+    if (lot.length < 1000) return L;
+  }
+}
+/* lecture d’une nomenclature (modèle TIB ou proche) : on cherche la ligne de titres puis les colonnes par leur nom */
+function elLire(T) {
+  const n = (v) => nrm(String(v ?? ''));
+  const h = T.findIndex((r) => r && r.some((c) => n(c).startsWith('designation')) && r.some((c) => /^(quantite|qte)/.test(n(c))));
+  if (h < 0) return null;
+  const H = Array.from(T[h], n), col = (...m) => { for (const k of m) { const i = H.findIndex((x) => x === k); if (i >= 0) return i; } for (const k of m) { const i = H.findIndex((x) => k.length > 3 && x.startsWith(k)); if (i >= 0) return i; } return -1; };
+  const I = {batiment: col('batiment'), zone: col('zone', 'ouvrage', 'localisation'), niveau: col('niveau'), plan: col('ndeplan', 'numerodeplan', 'planexe', 'refplan', 'plan'), designation: col('designation'), finition: col('finition', 'matierefinition', 'matiere'), fournisseur: col('fournisseur'), reference: col('repereref', 'referenceproduit', 'reference', 'repere'), hauteur: col('hauteur'), largeur: col('largeur'), unite: col('unites', 'unite', 'u'), quantite: col('quantites', 'quantite', 'qte'), prix_unitaire: col('prixunitaire', 'puht', 'pu'), date_commande: col('datedecommande', 'datecommande'), date_livraison: col('datedelivraison', 'datelivraison'), date_pose: col('datedepose', 'datepose'), etat: col('indicateurlivraison', 'statutcommande', 'validationbe'), pose: col('avencementpose', 'avancementpose'), note: col('observation', 'observtation', 'commentaire')};
+  const nb = (v) => { if (typeof v === 'number') return isFinite(v) ? r2(v) : null; const t = String(v ?? '').replace(/[\s€]/g, '').replace(',', '.'); return t && !isNaN(+t) ? r2(+t) : null; };
+  const jour = (v) => { if (v === '' || v == null) return null; const d = versDate(v); return d && !isNaN(d) && d.getFullYear() > 2015 && d.getFullYear() < 2040 ? d.toISOString().slice(0, 10) : null; };
+  const rows = []; let ouvrage = '';
+  for (const r of T.slice(h + 1)) {
+    if (!r) continue;
+    const g = (k) => I[k] < 0 ? '' : r[I[k]] ?? '', t = (k) => String(g(k)).replace(/\s+/g, ' ').trim() || null;
+    const designation = t('designation');
+    if (!designation) { if (t('zone') && I.quantite >= 0 && !nb(g('quantite'))) ouvrage = t('zone'); continue; }
+    const etat = n(g('etat')), pose = n(g('pose'));
+    const statut = pose === '1' || pose === 'pose' ? 'Posé' : /^livre/.test(etat) ? 'Livré' : /^(commande|commandee|commandé)$/.test(etat) ? 'Commandé' : /demandedeprix/.test(etat) ? 'Demande de prix' : 'À commander';
+    rows.push({batiment: t('batiment'), zone: t('zone') || ouvrage || null, niveau: t('niveau'), plan: t('plan'), designation, finition: t('finition'), fournisseur: t('fournisseur'), reference: t('reference'), hauteur: nb(g('hauteur')), largeur: nb(g('largeur')), unite: t('unite'), quantite: nb(g('quantite')), prix_unitaire: nb(g('prix_unitaire')), statut, date_commande: jour(g('date_commande')), date_livraison: jour(g('date_livraison')), date_pose: jour(g('date_pose')), note: t('note')});
+  }
+  return rows;
+}
+const elCle = (e) => ['batiment', 'niveau', 'zone', 'designation', 'reference', 'hauteur', 'largeur', 'finition'].map((k) => nrm(e[k] == null ? '' : String(+e[k] === +e[k] && e[k] !== '' ? +e[k] : e[k]))).join('|');
+async function elImporter(ch, fichier, deja, fini) {
+  try {
+    const XL = await loadXLSX(), wb = XL.read(await fichier.arrayBuffer(), {cellDates: true});
+    const noms = [...wb.SheetNames].sort((a, b) => /nom/i.test(b) - /nom/i.test(a));
+    let rows = null;
+    for (const nom of noms) {
+      const ws = wb.Sheets[nom]; if (!ws['!ref']) continue;
+      const z = XL.utils.decode_range(ws['!ref']); z.s = {r: 0, c: 0}; z.e.r = Math.min(z.e.r, 5000); z.e.c = Math.min(z.e.c, 60);
+      const lu = elLire(XL.utils.sheet_to_json(ws, {header: 1, raw: true, defval: '', range: z}));
+      if (lu && lu.length) { rows = lu; break; }
+    }
+    if (!rows) return toast('Aucun tableau avec « Désignation » et « Quantité » trouvé dans ce fichier.', true);
+    /* un nouvel import n’écrase pas ce qui a été suivi sur le site */
+    const compte = new Map(); for (const e of deja) { const k = elCle(e); compte.set(k, (compte.get(k) || 0) + 1); }
+    const neufs = rows.filter((e) => { const k = elCle(e), c = compte.get(k) || 0; if (c) { compte.set(k, c - 1); return false; } return true; });
+    if (!neufs.length) return toast('Toutes les lignes de ce fichier sont déjà suivies.');
+    const par = (st) => neufs.filter((e) => e.statut === st).length;
+    if (!confirm(`Ajouter ${neufs.length} élément(s) depuis « ${fichier.name} » ?\n${EL_ST.filter(par).map((st) => `${st} : ${par(st)}`).join('\n')}${rows.length > neufs.length ? `\n${rows.length - neufs.length} déjà présent(s), non repris.` : ''}`)) return;
+    for (let i = 0; i < neufs.length; i += 200) { const {error} = await db.from('elements').insert(neufs.slice(i, i + 200).map((e) => Object.assign({chantier_id: ch.id, source: fichier.name}, e))); if (error) throw error; }
+    toast(neufs.length + ' élément(s) ajouté(s)'); await fini();
+  } catch (e) { toast('Import impossible : ' + e.message, true); }
+}
+const EL_CHAMPS = [['designation', 'Désignation'], ['reference', 'Repère / référence'], ['fournisseur', 'Fournisseur'], ['finition', 'Matière / finition'], ['batiment', 'Bâtiment'], ['zone', 'Zone / ouvrage'], ['niveau', 'Niveau'], ['plan', 'N° de plan'], ['hauteur', 'Hauteur', 'number'], ['largeur', 'Largeur', 'number'], ['quantite', 'Quantité', 'number'], ['unite', 'Unité'], ['prix_unitaire', 'Prix unitaire HT', 'number'], ['date_commande', 'Commande (prévue ou passée)', 'date'], ['num_commande', 'N° de commande'], ['date_livraison', 'Livraison', 'date'], ['date_pose', 'Pose', 'date'], ['facture_num', 'N° de facture fournisseur'], ['montant_facture', 'Montant facturé HT', 'number'], ['echeance', 'À payer avant le', 'date'], ['paye_le', 'Payé le', 'date'], ['note', 'Note']];
+function elFiche(ch, o, fini) {
+  const neuf = !o.id;
+  openDrawer(`<form id="elf" style="display:contents">${dhead(neuf ? 'Nouvel élément' : esc(o.designation), neuf ? esc(ch.ref_code) : esc(`Modifié par ${o.modifie_par || '—'} le ${quand(o.modifie_le)}`))}<div class="db">${fl('Statut', `<select class="in" name="statut">${opts(EL_ST, o.statut || 'À commander')}</select>`)}<div class="ftm-grille">${EL_CHAMPS.map(([k, l, t]) => fl(l, `<input class="in" name="${k}" type="${t || 'text'}"${t === 'number' ? ' step="any"' : ''} value="${esc(o[k] ?? '')}"${k === 'designation' ? ' required' : ''}>`)).join('')}</div></div>${dfoot(neuf ? '' : '<button class="btn sec" type="button" id="del">Supprimer</button>')}</form>`, (d) => {
+    const faire = async (p, ok) => { try { const r = await q(p); if (!neuf && Array.isArray(r) && !r.length) throw new Error('élément modifié entre-temps, rouvrez-le'); toast(ok); closeDrawer(); await fini(); } catch (e) { toast('Non enregistré : ' + e.message, true); } };
+    $('#elf', d).addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target), v = {statut: fd.get('statut')};
+      for (const [k, , t] of EL_CHAMPS) { const x = String(fd.get(k) || '').trim(); v[k] = !x ? null : t === 'number' ? +x : x; }
+      faire(neuf ? db.from('elements').insert(Object.assign({chantier_id: ch.id}, v)) : db.from('elements').update(v).eq('id', o.id).eq('version', o.version).select(), 'Élément enregistré');
+    });
+    const del = $('#del', d); if (del) del.onclick = () => confirm('Supprimer cet élément ?') && faire(db.from('elements').delete().eq('id', o.id).select(), 'Élément supprimé');
+  });
+}
+const elVue = {filtre: '', t: ''};
+async function tElements(pane, X) {
+  const ch = X.ch;
+  pane.innerHTML = SKP('Chargement des éléments…');
+  let L;
+  try { L = await tousLes(() => db.from('elements').select('*').eq('chantier_id', ch.id).order('fournisseur').order('designation').order('id')); }
+  catch (e) { pane.innerHTML = `<div class="card"><div class="bd">Éléments indisponibles : ${esc(e.message)}</div></div>`; return; }
+  const recharge = () => tElements(pane, X), coches = new Set(); let limite = 300;
+  const actifs = L.filter((e) => e.statut !== 'Annulé');
+  const F = [['', 'Tout', () => true], ['acommander', 'À commander', elAttente], ['retard', 'En retard', elRetard], ['alivrer', 'En attente de livraison', (e) => e.statut === 'Commandé'], ['aposer', 'Livrés à poser', (e) => e.statut === 'Livré'], ['apayer', 'À payer', elAPayer]];
+  const nbF = (f) => actifs.filter(f).length, sommeAP = r2(actifs.filter(elAPayer).reduce((a, e) => a + (+e.montant_facture || elMontant(e)), 0));
+  const fours = [...new Set(L.map((e) => e.fournisseur).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+  if (!F.some(([k]) => k === elVue.filtre)) elVue.filtre = '';
+  pane.innerHTML = `<div class="kpis">${kpi('À commander', String(nbF(elAttente)), nbF(elRetard) + ' en retard (commande ou livraison)', nbF(elRetard) > 0, true)}${kpi('En attente de livraison', String(nbF((e) => e.statut === 'Commandé')), '')}${kpi('Livrés à poser', String(nbF((e) => e.statut === 'Livré')), nbF((e) => e.statut === 'Posé') + ' posé(s)')}${kpi('À payer', E0(sommeAP), nbF(elAPayer) + ' ligne(s)')}</div>
+    <div class="card"><div class="hd docs-hd"><h2>Profilés et éléments du chantier</h2><button class="btn sec" type="button" id="elcsv">Export CSV</button><label class="btn sec" style="cursor:pointer">Importer une nomenclature<input type="file" id="elimp" accept=".xlsx,.xlsm,.xls,.csv" hidden></label><button class="btn" type="button" id="eladd">+ Élément</button></div>
+    <div class="docs-outils"><div class="seg ftm-puces" style="margin:0" role="group" aria-label="Filtre">${F.map(([k, l, f]) => `<button type="button" data-f="${k}" aria-pressed="${k === elVue.filtre}">${l}<span class="cnt">${k ? nbF(f) : L.length}</span></button>`).join('')}</div>
+      <select class="in" id="elfour" style="width:auto"><option value="">Tous les fournisseurs</option>${fours.map((x) => `<option>${esc(x)}</option>`).join('')}</select><input class="in" type="search" id="elq" placeholder="Désignation, référence, niveau" aria-label="Rechercher un élément" value="${esc(elVue.t)}"></div>
+    <div class="els-lot" id="ellot" hidden><b></b><select class="in" id="elact" aria-label="Action sur la sélection"><option value="">Choisir une action…</option><option value="Demande de prix">Demande de prix envoyée</option><option value="Commandé">Marquer commandé (aujourd’hui)</option><option value="Livré">Marquer livré (aujourd’hui)</option><option value="Posé">Marquer posé (aujourd’hui)</option><option value="paye">Marquer payé (aujourd’hui)</option><option value="fournisseur">Affecter un fournisseur</option><option value="date">Fixer la date de commande prévue</option><option value="suppr">Supprimer</option></select><span id="elval"></span><button class="btn" type="button" id="elok">Appliquer</button></div>
+    <div class="tw tall"><table class="els dense"><thead><tr><th><input type="checkbox" id="eltout" aria-label="Tout sélectionner"></th><th>Statut</th><th>Désignation</th><th>Fournisseur</th><th class="n">Quantité</th><th>Commande</th><th>Livraison</th><th>Pose</th><th class="n">Montant HT</th><th>Paiement</th></tr></thead><tbody></tbody></table></div></div>`;
+  const vus = () => { const t = nrm(elVue.t), four = $('#elfour', pane).value, f = F.find(([k]) => k === elVue.filtre)[2];
+    return L.filter((e) => (!elVue.filtre || (e.statut !== 'Annulé' && f(e))) && (!four || e.fournisseur === four) && nrm(`${e.designation} ${e.reference || ''} ${e.niveau || ''} ${e.zone || ''} ${e.batiment || ''} ${e.plan || ''} ${e.fournisseur || ''}`).includes(t)); };
+  const lot = () => { $('#ellot', pane).hidden = !coches.size; $('#ellot b', pane).textContent = coches.size + ' sélectionné(s)'; };
+  const draw = () => {
+    const V = vus();
+    $('tbody', pane).innerHTML = V.slice(0, limite).map((e) => `<tr data-e="${e.id}" tabindex="0"><td><input type="checkbox" data-c aria-label="Sélectionner"${coches.has(String(e.id)) ? ' checked' : ''}></td><td><select class="in" data-st aria-label="Statut">${opts(EL_ST, e.statut)}</select>${elRetard(e) ? '<span class="b bad">en retard</span>' : ''}</td><td class="des"><b>${esc(e.designation)}</b><span class="sm">${esc([e.reference, elDim(e), e.finition, e.batiment, e.zone, e.niveau].filter(Boolean).join(' · '))}</span></td><td>${esc(e.fournisseur || '—')}</td><td class="n">${e.quantite == null ? '—' : fr(+e.quantite, +e.quantite % 1 ? 2 : 0)} ${esc(e.unite || '')}</td><td>${D(e.date_commande)}${e.num_commande ? `<span class="sm">${esc(e.num_commande)}</span>` : ''}</td><td>${D(e.date_livraison)}</td><td>${D(e.date_pose)}</td><td class="n">${elMontant(e) ? E(elMontant(e)) : '—'}</td><td>${e.paye_le ? `<span class="b ok">payé ${D(e.paye_le)}</span>` : elAPayer(e) ? `<span class="b warn">à payer${e.echeance ? ' ' + D(e.echeance) : ''}</span>` : '—'}</td></tr>`).join('')
+      + (V.length > limite ? `<tr><td colspan="10"><button class="btn sec" type="button" data-plus>Afficher la suite (${V.length - limite})</button></td></tr>` : '') || `<tr><td colspan="10">${L.length ? 'Aucun élément dans ce filtre.' : 'Aucun élément suivi. Importez la nomenclature Excel du chantier, ou ajoutez une ligne.'}</td></tr>`;
+    lot();
+  };
+  const maj = async (ids, v, ok) => { try { for (let i = 0; i < ids.length; i += 100) await q(db.from('elements').update(v).in('id', ids.slice(i, i + 100))); toast(ok); await recharge(); } catch (e) { toast('Non enregistré : ' + e.message, true); } };
+  /* changer de statut date l’étape, sans effacer une date déjà saisie */
+  const dater = (e, st) => Object.assign({statut: st}, st === 'Commandé' && elAttente(e) ? {date_commande: auj()} : st === 'Livré' && e.statut !== 'Posé' ? {date_livraison: auj()} : st === 'Posé' ? {date_pose: auj()} : {});
+  const corps = $('tbody', pane);
+  corps.addEventListener('click', (ev) => {
+    if (ev.target.closest('[data-plus]')) { limite += 300; return draw(); }
+    const tr = ev.target.closest('tr[data-e]'); if (!tr || ev.target.closest('select')) return;
+    if (ev.target.closest('[data-c]')) { coches[ev.target.checked ? 'add' : 'delete'](tr.dataset.e); return lot(); }
+    elFiche(ch, L.find((x) => String(x.id) === tr.dataset.e), recharge);
+  });
+  corps.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.matches('tr')) { ev.preventDefault(); ev.target.click(); } });
+  corps.addEventListener('change', (ev) => { const sel = ev.target.closest('[data-st]'); if (!sel) return; const e = L.find((x) => String(x.id) === sel.closest('tr').dataset.e); maj([e.id], dater(e, sel.value), `${e.designation} : ${sel.value}`); });
+  $('#eltout', pane).addEventListener('change', (ev) => { coches.clear(); if (ev.target.checked) vus().forEach((e) => coches.add(String(e.id))); draw(); });
+  $('#elact', pane).addEventListener('change', (ev) => { $('#elval', pane).innerHTML = ev.target.value === 'fournisseur' ? '<input class="in" id="elv" placeholder="Nom du fournisseur">' : ev.target.value === 'date' ? '<input class="in" id="elv" type="date">' : ''; });
+  $('#elok', pane).onclick = async () => {
+    const a = $('#elact', pane).value, S = L.filter((e) => coches.has(String(e.id))), ids = S.map((e) => e.id);
+    if (!a || !ids.length) return toast('Choisissez une action.', true);
+    if (a === 'suppr') { if (!confirm(`Supprimer ${ids.length} élément(s) du suivi ?`)) return; try { for (let i = 0; i < ids.length; i += 100) await q(db.from('elements').delete().in('id', ids.slice(i, i + 100))); toast('Supprimé'); await recharge(); } catch (e) { toast(e.message, true); } return; }
+    if (a === 'paye') return maj(ids, {paye_le: auj()}, ids.length + ' marqué(s) payé(s)');
+    if (a === 'fournisseur' || a === 'date') { const v = $('#elv', pane).value.trim(); if (!v) return toast('Saisissez la valeur.', true); return maj(ids, a === 'date' ? {date_commande: v} : {fournisseur: v}, ids.length + ' élément(s) mis à jour'); }
+    if (a === 'Demande de prix') return maj(ids, {statut: a}, ids.length + ' élément(s) mis à jour');
+    /* une date par groupe : on n’écrase pas la date de commande de ce qui est déjà commandé */
+    const G = new Map(); for (const e of S) { const v = dater(e, a), k = JSON.stringify(v); (G.get(k) || G.set(k, {v, ids: []}).get(k)).ids.push(e.id); }
+    try { for (const g of G.values()) for (let i = 0; i < g.ids.length; i += 100) await q(db.from('elements').update(g.v).in('id', g.ids.slice(i, i + 100))); toast(ids.length + ' élément(s) : ' + a); await recharge(); } catch (e) { toast('Non enregistré : ' + e.message, true); }
+  };
+  $$('[data-f]', pane).forEach((b) => b.addEventListener('click', () => { elVue.filtre = b.dataset.f; limite = 300; coches.clear(); $$('[data-f]', pane).forEach((x) => x.setAttribute('aria-pressed', x === b)); draw(); }));
+  $('#elfour', pane).addEventListener('change', () => { coches.clear(); draw(); });
+  $('#elq', pane).addEventListener('input', (ev) => { elVue.t = ev.target.value; limite = 300; draw(); });
+  $('#eladd', pane).onclick = () => elFiche(ch, {}, recharge);
+  $('#elimp', pane).addEventListener('change', (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (f) elImporter(ch, f, L, recharge); });
+  $('#elcsv', pane).onclick = () => csvDl(`elements_${ch.ref_code}.csv`, vus(), ['statut', 'designation', 'reference', 'fournisseur', 'finition', 'batiment', 'zone', 'niveau', 'plan', 'hauteur', 'largeur', 'quantite', 'unite', 'prix_unitaire', 'date_commande', 'num_commande', 'date_livraison', 'date_pose', 'facture_num', 'montant_facture', 'echeance', 'paye_le', 'note']);
+  draw();
+}
+/* tout ce qui attend une action, toutes affaires : achats, livraisons, paiements, FTM, tâches Élan */
+async function renderAFaire() {
+  view.innerHTML = SK('Chargement de ce qui reste à faire…');
+  let els, deb, fiches, cartes;
+  try {
+    [els, deb, fiches, cartes] = await Promise.all([
+      tousLes(() => db.from('elements').select('*').order('id')),
+      tousLes(() => db.from('commandes_achats').select(COLS_ACH).order('id')),
+      tousLes(() => db.from('fiches_ftm').select('*').order('chantier_id')),
+      q(db.from('elan_cards').select('id,title,due_date,done,chantier_id,archived').eq('done', false).eq('archived', false)).catch(() => [])]);
+  } catch (e) { view.innerHTML = `<div class="loading">Page indisponible : ${esc(e.message)}</div>`; return; }
+  if (cur.page !== 'afaire') return;
+  const ch = new Map(LIST.map((c) => [c.id, c])), dans = (j) => new Date(Date.now() + j * 864e5).toISOString().slice(0, 10), bientot = dans(14);
+  const A = [];
+  const ajoute = (type, chantier_id, objet, date, montant, onglet, retard) => A.push({type, chantier_id, objet, date: date || null, montant: montant || 0, onglet, retard: !!retard});
+  for (const e of els) {
+    if (e.statut === 'Annulé') continue;
+    const nom = [e.designation, e.reference, e.fournisseur].filter(Boolean).join(' · ');
+    if (elAttente(e)) ajoute('commander', e.chantier_id, nom, e.date_commande, elMontant(e), 'elements', elRetard(e));
+    else if (e.statut === 'Commandé') ajoute('livrer', e.chantier_id, nom, e.date_livraison, elMontant(e), 'elements', elRetard(e));
+    if (elAPayer(e)) ajoute('payer', e.chantier_id, nom, e.echeance, +e.montant_facture || elMontant(e), 'elements', e.echeance && e.echeance < auj());
+  }
+  for (const o of deb) {
+    if (o.statut === 'Annulée') continue;
+    const nom = [o.famille, o.nom !== o.famille && o.nom, o.fournisseur].filter(Boolean).join(' · ');
+    if (attente(o)) ajoute('commander', o.chantier_id, 'Débours : ' + nom, o.date_cible, +o.montant_ht, 'achats', retardAch(o));
+    if (!o.paye_le && (o.num_factures || o.montant_facture || o.echeance)) ajoute('payer', o.chantier_id, 'Débours : ' + nom, o.echeance, +o.montant_facture || +o.montant_ht, 'achats', o.echeance && o.echeance < auj());
+  }
+  for (const f of fiches) for (const x of ftmSuivi(f.contenu)) {
+    if (x.etat === 'afacturer' || x.etat === 'partielle') ajoute('facturer', f.chantier_id, `${x.num} · ${x.objet}`, x.o.accord_date || x.date, x.reste, 'ftm');
+    else if (x.retard) ajoute('relancer', f.chantier_id, `${x.num} · ${x.objet}`, x.o.envoi_date || x.date, x.montant, 'ftm', true);
+  }
+  for (const t of cartes) if (t.chantier_id && t.due_date) ajoute('tache', t.chantier_id, t.title, t.due_date, 0, 'taches', t.due_date < auj());
+  const TYPES = [['commander', 'À commander'], ['livrer', 'Livraisons attendues'], ['payer', 'À payer'], ['facturer', 'FTM à facturer'], ['relancer', 'FTM à relancer'], ['tache', 'Tâches datées']];
+  const vue = {type: (TYPES.find(([k]) => A.some((a) => a.type === k && ch.has(a.chantier_id))) || TYPES[0])[0], ch: '', per: ''};
+  let limite = 300;
+  const V = () => A.filter((a) => ch.has(a.chantier_id) && (!vue.ch || a.chantier_id === vue.ch) && (!vue.per || (vue.per === 'retard' ? a.retard : !!a.date && a.date <= bientot)));
+  view.innerHTML = enTete('À faire', 'Achats, livraisons, paiements, facturation et tâches de toutes les affaires') + `<div class="content fadein"><div class="card"><div class="bar" style="gap:10px;flex-wrap:wrap"><select class="in" id="afc" aria-label="Affaire" style="width:auto;max-width:320px"><option value="">Toutes les affaires</option>${LIST.filter((c) => A.some((a) => a.chantier_id === c.id)).map((c) => `<option value="${c.id}">${esc(c.ref_code + ' · ' + c.nom)}</option>`).join('')}</select><select class="in" id="afp" aria-label="Échéance" style="width:auto"><option value="">Toutes les dates</option><option value="retard">En retard</option><option value="14">En retard ou sous 14 jours</option></select></div>
+    <div class="docs-outils"><div class="seg ftm-puces" style="margin:0" role="group" aria-label="Action">${TYPES.map(([k, l]) => `<button type="button" data-t="${k}" aria-pressed="${k === vue.type}">${l}<span class="cnt"></span></button>`).join('')}</div></div>
+    <p class="docs-av" id="afs"></p><div class="tw tall"><table class="afaire dense"><thead><tr><th class="l">Date</th><th class="l">Affaire</th><th class="l">Quoi</th><th>Montant HT</th></tr></thead><tbody></tbody></table></div></div></div>`;
+  const draw = () => {
+    const tout = V(), L = tout.filter((a) => a.type === vue.type).sort((a, b) => String(a.date || '9999').localeCompare(String(b.date || '9999')));
+    $$('[data-t]').forEach((b) => { b.querySelector('.cnt').textContent = tout.filter((a) => a.type === b.dataset.t).length; b.setAttribute('aria-pressed', b.dataset.t === vue.type); });
+    $('#afs').textContent = `${L.length} ligne(s), ${L.filter((a) => a.retard).length} en retard, ${E0(r2(L.reduce((s, a) => s + a.montant, 0)))} HT`;
+    $('.afaire tbody').innerHTML = L.slice(0, limite).map((a) => { const c = ch.get(a.chantier_id); return `<tr><td class="l">${D(a.date)}${a.retard ? ' <span class="b bad">en retard</span>' : ''}</td><td class="l"><a class="aff" href="#/c/${c.id}/${a.onglet}"><span class="rf">${esc(c.ref_code)}</span>${esc(c.nom)}</a></td><td class="l">${esc(a.objet)}</td><td class="n">${a.montant ? E(a.montant) : '—'}</td></tr>`; }).join('')
+      + (L.length > limite ? `<tr><td colspan="4"><button class="btn sec" type="button" data-plus>Afficher la suite (${L.length - limite})</button></td></tr>` : '') || '<tr><td colspan="4" class="empty">Rien à faire ici.</td></tr>';
+  };
+  $('.afaire tbody').addEventListener('click', (e) => { if (e.target.closest('[data-plus]')) { limite += 300; draw(); } });
+  $('#afc').addEventListener('change', (e) => { vue.ch = e.target.value; draw(); });
+  $('#afp').addEventListener('change', (e) => { vue.per = e.target.value; draw(); });
+  $$('[data-t]').forEach((b) => b.addEventListener('click', () => { vue.type = b.dataset.t; limite = 300; draw(); }));
+  draw();
 }
 
 /* ============ documents des affaires : repris des dossiers, classés, modifiables, signés ============ */
