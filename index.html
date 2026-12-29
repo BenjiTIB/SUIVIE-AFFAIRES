@@ -664,6 +664,8 @@ html:not([data-theme=dark]) tbody tr:hover td{background:#f5eee2}
 .porte-o i.plus{border-color:#3f8f5b;color:#1f6b3b;font-weight:700}.porte-o i.moins{border-color:#b4472f;color:#93331f;text-decoration:line-through}
 .ftm-det{margin:18px 0}.ftm-det>summary{cursor:pointer;padding:13px 18px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;font-weight:700}.ftm-det[open]>summary{margin-bottom:14px}
 .ftm-puces{margin-bottom:14px;max-width:100%;flex-wrap:wrap}.ftms td .num{font-family:var(--t-titre);font-size:14px;font-weight:700;white-space:nowrap}
+.docs td{white-space:normal;vertical-align:top}.docs td:first-child{min-width:230px}.card>.hd.docs-hd{flex-wrap:wrap}.card>.hd.docs-hd h2{flex:1 1 100%;min-width:0}.docs td:not(.g),.docs th:not(.g){text-align:right}.docs td.g,.docs th.g{text-align:left}.docs tr[data-d]{cursor:pointer}.docs tr[data-d]:hover td{background:var(--line2)}.docs tr.vieux td{opacity:.55}.docs tr.grp td{background:var(--line2);font-weight:700;text-align:left}.docs .sm{overflow-wrap:anywhere}
+.docs-outils{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px}.docs-av{padding:0 16px 12px;font-size:13px;color:var(--mut)}.docs-cases{display:flex;flex-direction:column;gap:6px;font-size:13.5px}
 a.elan{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-weight:700;white-space:nowrap;box-sizing:border-box}
 a.elan svg{width:24px;height:24px;flex:none}
 .taches{display:flex;flex-direction:column;gap:8px}
@@ -1059,7 +1061,7 @@ $('#mobapp').addEventListener('click', installer);
 if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('#mobapp').hidden = true;
 addEventListener('appinstalled', () => { $('#mobapp').hidden = true; $('#inst').hidden = true; toast('Application installée'); });
 let cur = {id: null, tab: 'synthese'};
-const TABS = [['synthese', 'Synthèse'], ['fiche', 'Fiche chantier'], ['ftm', 'Fiche FTM'], ['achats', 'Achats et commandes'], ['facturation', 'Facturation et trésorerie'], ['heures', 'Heures'], ['devis', 'Devis'], ['taches', 'Tâches'], ['journal', 'Historique']];
+const TABS = [['synthese', 'Synthèse'], ['fiche', 'Fiche chantier'], ['ftm', 'Fiche FTM'], ['documents', 'Documents'], ['achats', 'Achats et commandes'], ['facturation', 'Facturation et trésorerie'], ['heures', 'Heures'], ['devis', 'Devis'], ['taches', 'Tâches'], ['journal', 'Historique']];
 const ALIAS = {retro: 'achats', factclient: 'facturation', bilan: 'synthese', commandes: 'achats', tresorerie: 'facturation', raf: 'heures'};
 const enVol = {};
 async function ensure(id) { if (!cache[id]) { enVol[id] = enVol[id] || loadChantier(id).finally(() => { delete enVol[id]; }); cache[id] = await enVol[id]; } return cache[id]; }
@@ -1162,7 +1164,7 @@ function dessinerHome(res, vieux) {
   const tm = s('marche'), tmg = s('marge'), nInc = act.filter(([, R]) => R.inc).length, OBJ = 0.15;
   const FL = [['cours', 'En cours', ([c, R]) => R && c.actif !== false], ['surv', 'À surveiller', ([c, R]) => R && c.actif !== false && !R.inc && (R.K.marge < 0 || R.K.mpct < OBJ || R.bad)], ['inc', 'À compléter', ([c, R]) => R && c.actif !== false && R.inc], ['arch', 'Archivées', ([c]) => c.actif === false], ['tout', 'Toutes', () => true]];
   const COLS = [['ref', 'Affaire', 'l'], ['client', 'Client', 'l'], ['marche', 'Marché HT'], ['avFact', 'Facturé'], ['mpct', 'Marge prévisionnelle'], ['nA', "Points d'attention", 'l']];
-  view.innerHTML = `<div class="top"><div class="crumb">Groupe TIB, TIB Interior</div><div class="th"><h1>Affaires<div class="meta">${act.length} en cours. Données Graneet relues chaque matin vers 7 h 45${vieux ? ', actualisation en cours…' : '.'}</div></h1><button class="btn" type="button" id="addch2">Nouvelle affaire</button></div><div style="height:16px"></div></div>
+  view.innerHTML = `<div class="top"><div class="crumb">Groupe TIB, TIB Interior</div><div class="th"><h1>Affaires<div class="meta">${act.length} en cours. Données Graneet relues chaque matin vers 7 h 45${vieux ? ', actualisation en cours…' : '.'}</div></h1><button class="btn" type="button" id="addch2">Nouvelle affaire</button><button class="btn sec" type="button" id="dimpt">Importer les dossiers</button></div><div style="height:16px"></div></div>
   <div class="content${anim ? ' fadein' : ''}">
     <div class="kpis">
       ${kpi('Marché total HT', E0(tm), 'Somme des marchés Graneet')}
@@ -1197,6 +1199,7 @@ function dessinerHome(res, vieux) {
   hq.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const tr = $('#htb tr[data-go]:not([hidden])'); if (tr && homeQ.trim()) location.hash = tr.dataset.go; } else if (e.key === 'Escape') { hq.value = homeQ = ''; draw(); } });
   if (saisie) { hq.focus(); hq.setSelectionRange(hq.value.length, hq.value.length); }
   $('#addch2').addEventListener('click', () => drawerChantier(null));
+  $('#dimpt').addEventListener('click', () => docsDrawer(null));
   const gi = $('#goinc'); if (gi) gi.addEventListener('click', () => { const b = $('[data-f="inc"]', view); if (b) { b.click(); b.scrollIntoView({block: 'center', behavior: RM ? 'auto' : 'smooth'}); } });
 }
 function kpi(l, v, f, neg, hl, tip) { return `<div class="kpi${hl ? ' hl' : ''}"><span class="l">${l}</span><span class="v${neg ? ' n' : ''}">${v}</span><span class="f">${f || ''}</span></div>`; }
@@ -1218,7 +1221,7 @@ function renderChantier(anim) {
   $('#xls').addEventListener('click', () => exportExcel(X, R));
   $('#pdf').addEventListener('click', () => print());
   const pane = $('#pane');
-  const PARTS = {synthese: [['synthese', tSynthese], ['bilan', tBilan]], achats: [['retro', tRetro], ['achats', tAchats], ['commandes', tCommandes]], facturation: [['factclient', tFactClient], ['facturation', tFacturation], ['tresorerie', tTreso]], heures: [['heures', tHeures], ['raf', tRaf]], devis: [['devis', tDevis]], fiche: [['fiche', tFiche]], ftm: [['ftm', tFtm]], journal: [['journal', tJournal]], taches: [['taches', tTaches]]}[cur.tab];
+  const PARTS = {synthese: [['synthese', tSynthese], ['bilan', tBilan]], achats: [['retro', tRetro], ['achats', tAchats], ['commandes', tCommandes]], facturation: [['factclient', tFactClient], ['facturation', tFacturation], ['tresorerie', tTreso]], heures: [['heures', tHeures], ['raf', tRaf]], devis: [['devis', tDevis]], fiche: [['fiche', tFiche]], ftm: [['ftm', tFtm]], journal: [['journal', tJournal]], taches: [['taches', tTaches]], documents: [['documents', tDocs]]}[cur.tab];
   pane.innerHTML = PARTS.map(([k]) => `<section class="tsec" id="sec-${k}"></section>`).join('');
   PARTS.forEach(([k, f]) => f($('#sec-' + k), X, R));
   if (cur.sec) { const s = $('#sec-' + cur.sec); cur.sec = null; if (s) setTimeout(() => s.scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'start'}), 60); }
@@ -2204,17 +2207,25 @@ async function tFiche(pane, X) {
 
 /* ---------- Historique ---------- */
 const JRN = (() => {
-  const lab = {saisies: 'Saisie', reste_engager: 'Reste à engager', planning_mo: 'Planning MO', pointages: 'Pointage', devis_lignes: 'Devis'}, op = {INSERT: 'Ajout', UPDATE: 'Modification', DELETE: 'Suppression'};
+  const lab = {saisies: 'Saisie', reste_engager: 'Reste à engager', planning_mo: 'Planning MO', pointages: 'Pointage', devis_lignes: 'Devis', fiches_ftm: 'Fiche FTM', documents: 'Document', commandes_achats: 'Débours et commandes'}, op = {INSERT: 'Ajout', UPDATE: 'Modification', DELETE: 'Suppression'};
   const nice = (k) => ({conducteur: 'conducteur de travaux', chef: 'chef de chantier', contact: 'contact client', tel: 'téléphone', debut: 'début', fin: 'fin prévue', acces: 'accès et consignes', notes: 'notes', couverture: 'photo de couverture', famille: 'famille', far_force: 'reste à facturer forcé', commentaire: 'remarque', part2_famille: '2ᵉ famille', part2_montant: 'montant 2ᵉ famille', marge_prevue: 'marge prévue', avancement: 'avancement', taux_vente: 'taux vente', taux_revient: 'taux revient', provision_heures: 'provision risque', objectif: 'objectif', heures_semaine: 'heures/semaine'}[k] || k);
   const objet = (cle) => cle === 'fiche' ? 'Fiche chantier' : cle.startsWith('cmd:') ? 'Commande ' + cle.slice(4) : cle.startsWith('famille:') ? 'Famille ' + cle.slice(8) : cle.startsWith('poste:') ? 'Poste ' + cle.slice(6) : cle;
+  const court = (v) => v === undefined || v === null || v === '' ? '∅' : esc(String(Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : v).slice(0, 40));
+  const ecarts = (av, ap) => [...new Set([...Object.keys(av || {}), ...Object.keys(ap || {})])].filter((k) => !/^(id|version|modifie_le|modifie_par|modifie_fichier|created_at|ajoute_le|ajoute_par|chantier_id|stockage|portes|lots|tete)$/.test(k) && JSON.stringify((av || {})[k] ?? '') !== JSON.stringify((ap || {})[k] ?? '')).map((k) => `${esc(k.replace(/_/g, ' '))} : ${court((av || {})[k])} → ${court((ap || {})[k])}`);
+  const liste = (av, ap, nom) => { const A = new Map((av || []).map((x) => [x.id, x])), B = new Map((ap || []).map((x) => [x.id, x])), R = [];
+    for (const [id, x] of B) { if (!A.has(id)) R.push('+ ' + esc(x[nom] || 'ligne')); else { const d = ecarts(A.get(id), x); if (d.length) R.push(`<b>${esc(x[nom] || 'ligne')}</b> ${d.join(', ')}`); } }
+    for (const [id, x] of A) if (!B.has(id)) R.push('− ' + esc(x[nom] || 'ligne'));
+    return R; };
   const what = (r) => { const a = r.apres || r.avant || {};
+    if (r.table_modifiee === 'fiches_ftm') { const av = (r.avant || {}).contenu || {}, ap = (r.apres || {}).contenu || {}, R = [...liste(av.portes, ap.portes, 'repere'), ...liste(av.lots, ap.lots, 'nom'), ...ecarts(av.tete, ap.tete)]; return R.slice(0, 6).join(' · ') + (R.length > 6 ? ` · et ${R.length - 6} autre(s)` : '') || 'aucun changement'; }
+    if (r.table_modifiee === 'documents' || r.table_modifiee === 'commandes_achats') { const nom = `<b>${esc(a.titre || a.nom || '')}</b>`; return r.operation === 'UPDATE' ? `${nom} · ${ecarts(r.avant, r.apres).join(' · ') || ((r.avant || {}).stockage !== (r.apres || {}).stockage ? 'fichier mis en ligne' : 'aucun changement')}` : nom; }
     if (r.table_modifiee === 'saisies') { const av = (r.avant || {}).valeur || {}, ap = (r.apres || {}).valeur || {}; const ch = [...new Set([...Object.keys(av), ...Object.keys(ap)])].filter((k) => JSON.stringify(av[k]) !== JSON.stringify(ap[k])); const fv = (k, v) => v === undefined || v === null ? '∅' : ['marge_prevue', 'avancement', 'objectif'].includes(k) && typeof v === 'number' ? P(v) : ['far_force', 'part2_montant'].includes(k) && typeof v === 'number' ? E(v) : esc(v);
       return `<b>${esc(objet(a.cle))}</b> · ${ch.map((k) => `${esc(nice(k))} : ${fv(k, av[k])} → ${fv(k, ap[k])}`).join(' · ') || 'aucun changement'}`; }
     if (r.table_modifiee === 'pointages') return `${esc(a.personne)} · ${esc(a.poste)} · S${a.semaine}/${a.annee} · ${H(+a.heures)}`;
     if (r.table_modifiee === 'planning_mo') return `${esc(a.poste)} S${a.semaine}/${a.annee} : effectif ${esc((r.avant || {}).effectif ?? '∅')} → ${esc((r.apres || {}).effectif ?? '∅')}`;
     if (r.table_modifiee === 'devis_lignes') return `${esc(a.famille)} · ${esc(a.designation)} · ${E(+a.total)}`;
     return `${esc(a.famille)} · ${esc(a.designation || '')} · ${E(+a.montant)}`; };
-  const by = (r) => ((r.table_modifiee === 'saisies' ? (r.apres || {}).modifie_par : (r.apres || r.avant || {}).modifie_par)) || '—';
+  const by = (r) => r.par || ((r.table_modifiee === 'saisies' ? (r.apres || {}).modifie_par : (r.apres || r.avant || {}).modifie_par)) || '—';
   return {lab, op, what, by};
 })();
 async function tJournal(pane) {
@@ -2256,6 +2267,201 @@ function lineChart(el, series, opt = {}) {
   };
   draw(); watch(el, draw);
 }
+
+/* ============ documents des affaires : repris des dossiers, classés, modifiables, signés ============ */
+/* classement d'un fichier d'affaire d'après son dossier et son nom (copié tel quel dans le site) */
+const DOC_CATS = {ftm: 'FTM (travaux en plus)', fiche: 'Fiche affaire', devis: 'Devis et chiffrage', achats: 'Achats et commandes', facturation: 'Facturation', administratif: 'Administratif', planning: 'Planning', qualite: 'Qualité, certificats, DOE', client: 'Pièces du client', etudes: 'Études et plans', autre: 'Autre'};
+function classerDoc(chemin) {
+  const p = String(chemin).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), morceaux = p.split('/'), nom = morceaux.pop(), dossiers = morceaux.join('/');
+  if (/^(~\$|\.)|thumbs\.db$|desktop\.ini$/.test(nom) || !/\.(pdf|xlsx?|xlsm|docx?|csv|msg|eml|pptx?)$/.test(nom)) return null;
+  /* les dossiers du personnel ne sont jamais repris */
+  if (/(^|\/)[^/]*(personnel|effectif|salarie|paie|cni|interimaire)/.test(dossiers) || /\b(cni|bulletin de paie|carte vitale|passeport)\b/.test(nom)) return null;
+  const dans = (re) => re.test(dossiers), a = (re) => re.test(nom);
+  const cat = dans(/ftm|fts(\b|\/)|extr?a?t cost|travaux modificatif/) || a(/^(ftm|fts)[\s_\-n°]*\d/) ? 'ftm'
+    : dans(/fiche affaire/) || a(/fiche affaire/) ? 'fiche'
+    : dans(/factur|situation/) || a(/factur|situation|avoir/) ? 'facturation'
+    : dans(/achat|command|fournisseur/) || a(/commande|\bbc\b|\bbl\b|bon de livraison/) ? 'achats'
+    : dans(/administratif|contrat|marche/) ? 'administratif'
+    : dans(/planning/) || a(/planning/) ? 'planning'
+    : dans(/certificat|qualite|securite|doe|fiches? technique/) ? 'qualite'
+    : dans(/donnees? d.?entree|appels? d.?offre|reference/) ? 'client'
+    : a(/devis|chiffrage|quotation|offre/) || dans(/devis/) ? 'devis'
+    : dans(/etude|cao|plan/) ? 'etudes' : 'autre';
+  let ftm = null;
+  if (cat === 'ftm') { const m = /(?:ftm|fts)[\s_\-n°]*0*(\d{1,3})(?!\d)/.exec(nom) || /(?:ftm|fts)[\s_\-n°]*0*(\d{1,3})(?!\d)[^/]*(?:\/[^/]*)*$/.exec(dossiers); if (m) ftm = +m[1]; }
+  const usage = a(/fiche affaire/) ? 'Suivi de l’affaire (achats, heures, bilan)' : a(/envoi client|envoye/) ? 'Envoyé au client' : a(/signe|\bbpa\b|accord/) || dans(/signe/) ? 'Signé ou validé' : a(/recap/) ? 'Récapitulatif des montants' : a(/tableau de porte/) ? 'Tableau des portes' : a(/profil|debit|quincaillerie|nomenclature/) ? 'Liste de fournitures' : a(/facture|avoir/) ? 'Facture' : a(/situation/) ? 'Situation de travaux' : a(/commande|\bbc\b/) ? 'Commande' : a(/\bbl\b|livraison/) ? 'Livraison' : a(/devis|quotation|offre|chiffrage/) || (cat === 'ftm' && a(/\.pdf$/) && a(/^(ftm|fts)/)) ? 'Devis' : cat === 'ftm' && a(/\.xls/) ? 'Chiffrage (Excel)' : a(/\bdde\b|-dde\d|plan|det[\s_\-]|coupe|elevation/) ? 'Plan' : a(/\.(msg|eml)$/) || a(/outlook|mail/) ? 'Échange de mails' : a(/certificat|pv\b|essai/) ? 'Certificat ou essai' : a(/\.xls/) ? 'Tableau' : 'Document';
+  return {categorie: cat, ftm, usage};
+}
+const DOC_MAX = 50 * 1024 * 1024;
+const taille = (o) => !o ? '—' : o >= 1e9 ? fr(o / 1e9, 1) + ' Go' : o >= 1e6 ? fr(o / 1e6, 1) + ' Mo' : fr(Math.max(1, o / 1e3), 0) + ' Ko';
+const quand = (d) => d ? new Date(d).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'}) : '—';
+async function docsLire(chId) {
+  const L = [];
+  for (let i = 0; ; i += 1000) {
+    let r = db.from('documents').select('*').eq('chantier_id', chId).order('chemin');
+    if (r.range) r = r.range(i, i + 999);
+    const lot = await q(r); L.push(...lot);
+    if (lot.length < 1000) return L;
+  }
+}
+/* « FTM 02 rev 2 » et « FTM 02 rev 3 » : seule la plus récente est mise en avant */
+function docsVersions(L) {
+  const G = new Map();
+  for (const d of L) { const cle = d.chemin.toLowerCase().replace(/\b(rev|ind)\.?[\s_]*[a-z0-9]{1,2}\b/g, '').replace(/\s+/g, ''); (G.get(cle) || G.set(cle, []).get(cle)).push(d); }
+  const vieux = new Set();
+  for (const g of G.values()) if (g.length > 1) { g.sort((a, b) => String(b.modifie_fichier || '').localeCompare(String(a.modifie_fichier || ''))); g.slice(1).forEach((d) => vieux.add(d.id)); }
+  return vieux;
+}
+async function docsEnvoyer(chId, cat, fichier) {
+  const ext = (/\.[a-z0-9]{2,5}$/i.exec(fichier.name) || [''])[0].toLowerCase(), chemin = `${cat === 'ftm' ? 'ftm' : 'adm'}/${chId}/${ftmId()}${ext}`;
+  const {error} = await db.storage.from('documents').upload(chemin, fichier, {contentType: fichier.type || 'application/octet-stream'});
+  if (error) throw error;
+  return chemin;
+}
+/* « fichiers » : [{f, chemin}] d’une même affaire ; « cats » : rubriques dont le contenu est mis en ligne */
+async function docsImporter(ch, fichiers, cats, suivre, max = DOC_MAX) {
+  const deja = new Map((await docsLire(ch.id)).map((d) => [d.chemin, d])), neufs = [], envois = [];
+  let ignores = 0, maj = 0, envoyes = 0, rates = 0;
+  for (const {f, chemin} of fichiers) {
+    const c = classerDoc(chemin);
+    if (!c) { ignores++; continue; }
+    const a = deja.get(chemin), date = new Date(f.lastModified).toISOString();
+    const d = a || {chantier_id: ch.id, categorie: c.categorie, ftm_ref: c.ftm ? 'FTM ' + String(c.ftm).padStart(2, '0') : null, titre: f.name.replace(/\.[^.]+$/, ''), note: null, nom_fichier: f.name, chemin, taille: f.size, modifie_fichier: date, stockage: null, version: 1};
+    if (!a) neufs.push(d);
+    else if (Number(a.taille) !== f.size) { await q(db.from('documents').update({taille: f.size, modifie_fichier: date, version: a.version + 1}).eq('id', a.id)); maj++; }
+    if (cats.has(d.categorie) && !d.stockage && f.size <= max) envois.push({d, f, a});
+  }
+  for (let i = 0; i < neufs.length; i += 200) { suivre(`Liste : ${Math.min(i + 200, neufs.length)} / ${neufs.length}`); const {error} = await db.from('documents').insert(neufs.slice(i, i + 200)); if (error) throw error; }
+  envois.sort((a, b) => a.f.size - b.f.size);
+  if (envois.length) {
+    const ids = new Map((await docsLire(ch.id)).map((d) => [d.chemin, d.id]));
+    for (const {d, f} of envois) {
+      suivre(`Mise en ligne : ${envoyes + rates + 1} / ${envois.length} (${f.name})`);
+      try { const stockage = await docsEnvoyer(ch.id, d.categorie, f); await q(db.from('documents').update({stockage}).eq('id', ids.get(d.chemin))); envoyes++; }
+      catch (e) { rates++; if (/quota|exceeded|storage|payload/i.test(e.message || '')) throw new Error(`${e.message} (${envoyes} fichier(s) déjà en ligne)`); }
+    }
+  }
+  return {neufs: neufs.length, maj, envoyes, rates, ignores};
+}
+/* tiroir d’import : un dossier d’affaire, ou tout le dossier « Suivi affaires » si « seule » est absente */
+function docsDrawer(seule, fini) {
+  openDrawer(`<form id="dimp" style="display:contents">${dhead(seule ? 'Importer le dossier de l’affaire' : 'Importer les dossiers', seule ? esc(seule.ref_code + ' · ' + seule.nom) : 'Toutes les affaires d’un coup')}<div class="db">
+    <p>${seule ? 'Choisissez le dossier de cette affaire sur votre ordinateur.' : 'Choisissez le dossier « Suivi affaires » : chaque sous-dossier est rangé dans l’affaire qui porte son numéro.'} Chaque document est classé (FTM, achats, facturation…). Les dossiers du personnel ne sont pas repris.</p>
+    <fieldset class="ftm-groupe"><legend>Mettre aussi le fichier en ligne</legend><div class="docs-cases">${Object.entries(DOC_CATS).map(([k, l]) => `<label><input type="checkbox" name="cat" value="${k}"${k === 'ftm' || k === 'fiche' ? ' checked' : ''}> ${l}</label>`).join('')}</div>
+    <label class="fl" style="margin-top:10px"><span>Taille maximale d’un fichier mis en ligne</span><select name="max"><option value="2">2 Mo (économise la place)</option><option value="10">10 Mo</option><option value="50">50 Mo</option></select></label>
+    <p class="docs-av" style="padding:8px 0 0">Les rubriques non cochées sont listées avec leur emplacement, sans le fichier. Limite : 50 Mo par fichier ; l’espace total dépend de l’abonnement Supabase (1 Go en offre gratuite).</p></fieldset>
+    <label class="fl large"><span>Dossier</span><input type="file" id="dfi" webkitdirectory multiple></label><p id="dinfo" role="status"></p></div>${dfoot()}</form>`, (d) => {
+    let groupes = [];
+    const calculer = () => {
+      const cats = new Set(new FormData($('#dimp', d)).getAll('cat')), G = new Map(), max = +new FormData($('#dimp', d)).get('max') * 1048576; let n = 0, poids = 0, sans = 0;
+      for (const f of $('#dfi', d).files) {
+        const parts = (f.webkitRelativePath || f.name).split('/');
+        let ch = seule, reste = parts.length > 1 ? parts.slice(1) : parts;
+        /* même chemin qu’à l’import global, même si l’on a choisi le dossier parent */
+        if (seule) { const k = parts.slice(0, 2).findIndex((x, n) => n < parts.length - 1 && x.includes(String(seule.ref_code).split('.')[0])); if (k >= 0) reste = parts.slice(k + 1); }
+        if (!seule) {
+          const i = parts.slice(0, 2).findIndex((x) => /(^|\D)\d{5}(\D|$)/.test(x)), num = i < 0 ? null : /\d{5}/.exec(parts[i])[0];
+          ch = num && (LIST.find((x) => String(x.ref_code) === num) || LIST.find((x) => String(x.ref_code).startsWith(num + '.')));
+          if (!ch) { sans++; continue; }
+          reste = parts.slice(i + 1);
+        }
+        const chemin = reste.join('/'), c = classerDoc(chemin);
+        if (!c) continue;
+        n++; if (cats.has(c.categorie) && f.size <= max) poids += f.size;
+        (G.get(ch.id) || G.set(ch.id, {ch, L: []}).get(ch.id)).L.push({f, chemin});
+      }
+      groupes = [...G.values()];
+      $('#dinfo', d).textContent = $('#dfi', d).files.length ? `${n} document(s) dans ${groupes.length} affaire(s), ${taille(poids)} à mettre en ligne${sans ? `. ${sans} fichier(s) sans affaire correspondante` : ''}.` : '';
+    };
+    $('#dimp', d).addEventListener('change', calculer);
+    $('#dimp', d).addEventListener('submit', async (ev) => {
+      ev.preventDefault(); calculer();
+      if (!groupes.length) return toast('Choisissez d’abord un dossier.', true);
+      const cats = new Set(new FormData(ev.target).getAll('cat')), b = $('#dimp button[type="submit"]', d), info = $('#dinfo', d); b.disabled = true;
+      let tot = {neufs: 0, envoyes: 0, rates: 0};
+      try {
+        for (let i = 0; i < groupes.length; i++) { const g = groupes[i], r = await docsImporter(g.ch, g.L, cats, (t) => { info.textContent = `Affaire ${i + 1} / ${groupes.length} (${g.ch.ref_code}). ${t}`; }, +new FormData(ev.target).get('max') * 1048576); for (const k in tot) tot[k] += r[k]; }
+        toast(`${tot.neufs} document(s) ajouté(s), ${tot.envoyes} fichier(s) en ligne${tot.rates ? `, ${tot.rates} en échec` : ''}`, !!tot.rates); closeDrawer(); if (fini) await fini();
+      } catch (e) { info.textContent = 'Import interrompu : ' + e.message + '. Relancez-le : ce qui est déjà fait n’est pas refait.'; b.disabled = false; }
+    });
+  });
+}
+async function docsVue(box, ch, seule) {
+  let L;
+  try { L = await docsLire(ch.id); } catch (e) { box.innerHTML = `<div class="card"><div class="bd">Documents indisponibles : ${esc(e.message)}</div></div>`; return; }
+  if (seule) L = L.filter((d) => d.categorie === seule);
+  const vieux = docsVersions(L), recharge = () => docsVue(box, ch, seule), tri = (a, b) => String(a).localeCompare(String(b), 'fr', {numeric: true});
+  let cat = '', limite = 300;
+  const cats = Object.keys(DOC_CATS).filter((k) => L.some((d) => d.categorie === k));
+  box.innerHTML = `<div class="card"><div class="hd docs-hd"><h2>${seule === 'ftm' ? 'Documents des FTM' : 'Documents de l’affaire'}</h2><button class="btn sec" type="button" data-a="fichiers">+ Fichiers</button><button class="btn" type="button" data-a="dossier">Importer le dossier</button><input type="file" multiple hidden></div>
+    ${L.length ? `<div class="docs-outils">${!seule && cats.length > 1 ? `<div class="seg ftm-puces" style="margin:0" role="group" aria-label="Rubrique"><button type="button" data-c="" aria-pressed="true">Tout<span class="cnt">${L.length}</span></button>${cats.map((k) => `<button type="button" data-c="${k}" aria-pressed="false">${DOC_CATS[k]}<span class="cnt">${L.filter((d) => d.categorie === k).length}</span></button>`).join('')}</div>` : ''}<input class="in" type="search" placeholder="Nom, FTM, usage, note" aria-label="Rechercher un document"></div>` : ''}
+    <div class="tw tall"><table class="docs"><thead><tr><th class="g">Document</th><th class="g">Sert à</th><th>Daté du</th><th class="g">Dernière modification sur le site</th><th>Fichier</th></tr></thead><tbody></tbody></table></div></div>`;
+  const draw = () => {
+    const t = nrm(($('input[type="search"]', box) || {}).value || '');
+    const V = L.filter((d) => (!cat || d.categorie === cat) && nrm(`${d.titre} ${d.nom_fichier} ${d.ftm_ref || ''} ${classerDoc(d.chemin)?.usage || ''} ${d.note || ''} ${d.chemin}`).includes(t))
+      .sort((a, b) => tri(a.categorie, b.categorie) || tri(a.ftm_ref || 'zz', b.ftm_ref || 'zz') || vieux.has(a.id) - vieux.has(b.id) || tri(a.titre, b.titre));
+    let grp = null;
+    $('tbody', box).innerHTML = V.slice(0, limite).map((d) => {
+      const g = d.categorie === 'ftm' ? d.ftm_ref || 'FTM : autres pièces' : DOC_CATS[d.categorie] || d.categorie, tete = g === grp ? '' : `<tr class="grp"><td colspan="5">${esc(grp = g)}</td></tr>`;
+      return `${tete}<tr data-d="${d.id}" tabindex="0" class="${vieux.has(d.id) ? 'vieux' : ''}"><td class="g"><b>${esc(d.titre)}</b>${vieux.has(d.id) ? ' <span class="b mut">version précédente</span>' : ''}<span class="sm">${esc(d.chemin)}${d.note ? ' — ' + esc(d.note) : ''}</span></td><td class="g">${esc(classerDoc(d.chemin)?.usage || 'Document')}</td><td>${d.modifie_fichier ? D(d.modifie_fichier) : '—'}</td><td class="g">${esc(d.modifie_par || '—')}<span class="sm">${quand(d.modifie_le)}</span></td><td>${d.stockage ? '<button class="btn sec sm" type="button" data-o>Ouvrir</button>' : '<span class="sm">pas en ligne</span>'}<span class="sm">${taille(+d.taille)}</span></td></tr>`;
+    }).join('') + (V.length > limite ? `<tr><td class="g" colspan="5"><button class="btn sec" type="button" data-plus>Afficher la suite (${V.length - limite})</button></td></tr>` : '') || `<tr><td class="g" colspan="5">${L.length ? 'Aucun document ne correspond.' : 'Aucun document pour le moment. « Importer le dossier » reprend celui de l’affaire sur votre ordinateur.'}</td></tr>`;
+  };
+  draw();
+  const ouvrir = async (d) => {
+    const w = window.open('', '_blank');
+    const {data, error} = await db.storage.from('documents').createSignedUrl(d.stockage, 300, /\.pdf$/i.test(d.nom_fichier) ? undefined : {download: d.nom_fichier});
+    if (error || !data) { if (w) w.close(); return toast('Ouverture impossible : ' + (error ? error.message : 'fichier introuvable'), true); }
+    if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
+  };
+  const fiche = (d) => openDrawer(`<form id="dfiche" style="display:contents">${dhead(esc(d.titre), esc(classerDoc(d.chemin)?.usage || 'Document'))}<div class="db"><div class="ftm-grille">${ftmChamp(['titre', 'Titre'], d.titre)}<label class="fl"><span>Rubrique</span><select name="categorie">${Object.entries(DOC_CATS).map(([k, l]) => `<option value="${k}"${k === d.categorie ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${ftmChamp(['ftm_ref', 'N° de FTM'], d.ftm_ref)}${ftmChamp(['note', 'Note', 'area'], d.note)}<label class="fl large"><span>${d.stockage ? 'Remplacer le fichier par une nouvelle version' : 'Mettre le fichier en ligne'}</span><input type="file" name="neuf"></label></div>
+    <p class="docs-av" style="padding:12px 0 0">Emplacement d’origine : ${esc(d.chemin)}<br>Ajouté par ${esc(d.ajoute_par || '—')} le ${quand(d.ajoute_le)}<br>Modifié par ${esc(d.modifie_par || '—')} le ${quand(d.modifie_le)} · version ${d.version}</p></div>${dfoot((d.stockage ? '<button class="btn sec" type="button" id="dvoir">Ouvrir</button>' : '') + (ADMIN ? '<button class="btn sec" type="button" id="dsup">Supprimer</button>' : ''))}</form>`, (t) => {
+    $('#dfiche', t).addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target), neuf = fd.get('neuf'), v = {}, b = $('button[type="submit"]', ev.target); b.disabled = true;
+      for (const k of ['titre', 'categorie', 'ftm_ref', 'note']) v[k] = String(fd.get(k) || '').trim() || null;
+      v.titre = v.titre || d.titre;
+      try {
+        if (neuf && neuf.size) { if (neuf.size > DOC_MAX) throw new Error('fichier de plus de 50 Mo'); Object.assign(v, {stockage: await docsEnvoyer(ch.id, v.categorie, neuf), nom_fichier: neuf.name, taille: neuf.size, modifie_fichier: new Date(neuf.lastModified).toISOString(), version: d.version + 1}); }
+        /* la version évite d’écraser la modification d’une autre personne */
+        if (!(await q(db.from('documents').update(v).eq('id', d.id).eq('version', d.version).select())).length) throw new Error('document modifié entre-temps, rouvrez-le');
+        toast('Document enregistré'); closeDrawer(); await recharge();
+      } catch (e) { b.disabled = false; toast('Non enregistré : ' + e.message, true); }
+    });
+    const voir = $('#dvoir', t); if (voir) voir.onclick = () => ouvrir(d);
+    const sup = $('#dsup', t); if (sup) sup.onclick = async () => {
+      if (!confirm('Supprimer ce document du site ? Le fichier d’origine sur votre ordinateur n’est pas touché.')) return;
+      try { await q(db.from('documents').delete().eq('id', d.id)); if (d.stockage) await db.storage.from('documents').remove([d.stockage]); toast('Document supprimé'); closeDrawer(); await recharge(); } catch (e) { toast(e.message, true); }
+    };
+  });
+  const clic = (e) => {
+    if (e.target.closest('[data-plus]')) { limite += 300; return draw(); }
+    const tr = e.target.closest('tr[data-d]'); if (!tr) return;
+    const d = L.find((x) => String(x.id) === tr.dataset.d); if (!d) return;
+    if (e.target.closest('[data-o]')) ouvrir(d); else fiche(d);
+  };
+  $('tbody', box).addEventListener('click', clic);
+  $('tbody', box).addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('tr')) { e.preventDefault(); clic(e); } });
+  const q_ = $('input[type="search"]', box); if (q_) q_.addEventListener('input', () => { limite = 300; draw(); });
+  $$('[data-c]', box).forEach((b) => b.addEventListener('click', () => { cat = b.dataset.c; limite = 300; $$('[data-c]', box).forEach((x) => x.setAttribute('aria-pressed', x === b)); draw(); }));
+  const fi = $('input[type="file"]', box);
+  $('[data-a="dossier"]', box).onclick = () => docsDrawer(ch, recharge);
+  $('[data-a="fichiers"]', box).onclick = () => fi.click();
+  fi.addEventListener('change', async () => {
+    const F_ = [...fi.files]; fi.value = ''; if (!F_.length) return;
+    try {
+      let n = 0;
+      for (const f of F_) {
+        if (f.size > DOC_MAX) { toast(f.name + ' : plus de 50 Mo', true); continue; }
+        const c = classerDoc((seule === 'ftm' ? 'FTM/' : '') + f.name) || {categorie: seule || 'autre', ftm: null};
+        const categorie = seule || c.categorie, stockage = await docsEnvoyer(ch.id, categorie, f);
+        const {error} = await db.from('documents').insert({chantier_id: ch.id, categorie, ftm_ref: c.ftm ? 'FTM ' + String(c.ftm).padStart(2, '0') : null, titre: f.name.replace(/\.[^.]+$/, ''), nom_fichier: f.name, chemin: 'Ajout sur le site/' + f.name, taille: f.size, modifie_fichier: new Date(f.lastModified).toISOString(), stockage, version: 1});
+        if (error) throw error; n++;
+      }
+      if (n) toast(`${n} fichier(s) ajouté(s)`); await recharge();
+    } catch (e) { toast('Ajout impossible : ' + e.message, true); }
+  });
+}
+async function tDocs(pane, X) { await docsVue(pane, X.ch); }
 
 /* ============ fiche FTM : une par affaire, modifiable par tous les comptes ============ */
 const FTM_TETE = [['Affaire', [['client', 'Client'], ['materiau', 'Matériau / ouvrage'], ['devis', 'N° de devis'], ['commande', 'N° de commande'], ['le', 'Maître d’œuvre'], ['demandeur', 'Demandé par'], ['date', 'Date de la demande', 'date']]],
@@ -2410,6 +2616,7 @@ function dessinerSuivi(F, pane, bascule) {
   $('#ftmcsv', pane).addEventListener('click', () => { const n = (v) => String(Math.round(v * 100) / 100).replace('.', ','); csvDl('suivi-ftm.csv', vues.map((x) => ({Affaire: x.ch.ref_code, Nom: x.ch.nom, Client: x.ch.client, FTM: x.num, Objet: x.objet, 'Date demande': x.date ? D(x.date) : '', Statut: x.o.statut, 'Date accord': x.o.accord_date ? D(x.o.accord_date) : '', 'Montant HT': n(x.montant), 'Facturé HT': n(x.facture), 'Reste HT': n(x.reste), Facturation: FTM_ETATS[x.etat], 'Date facture': x.o.facture_date ? D(x.o.facture_date) : '', 'N° facture': x.o.facture_num})), ['Affaire', 'Nom', 'Client', 'FTM', 'Objet', 'Date demande', 'Statut', 'Date accord', 'Montant HT', 'Facturé HT', 'Reste HT', 'Facturation', 'Date facture', 'N° facture']); });
 }
 async function ftmVue(pane, ch) {
+  const boite = document.createElement('div');
   let row;
   try { row = await ftmLire(ch.id); } catch (e) { pane.innerHTML = `<div class="loading">Fiche indisponible : ${esc(e.message)}</div>`; return; }
   const c = (row && row.contenu) || {}, T = {client: ch.client, ...(c.tete || {})}, P_ = c.portes || [], ouvr = P_.filter((p) => !p.ftm);
@@ -2432,6 +2639,7 @@ async function ftmVue(pane, ch) {
         <span class="porte-l">${esc([p.de, p.vers].filter(Boolean).join(' → ') || p.nature || 'Emplacement non renseigné')}</span>
         <span class="porte-o">${ftmEquip(p)}</span>
         <span class="porte-p"><span>${ftmNb(p.prix) + ftmNb(p.cout) ? E0(ftmNb(p.prix) + ftmNb(p.cout)) : esc(p.ftm_ref || '—')}</span>${!p.ftm && ftmNb(p.cout) ? `<b>${ftmNb(p.cout) > 0 ? '+' : ''}${E0(ftmNb(p.cout))}</b>` : ''}</span></button>`).join('')}</div>` : '<div class="ftm-vide">Aucun ouvrage pour le moment. Ajoutez une porte ou importez le tableau Excel.</div>'}</div></div>`;
+  pane.append(boite); docsVue(boite, ch, 'ftm');
   $('#ftmt', pane).addEventListener('submit', (ev) => { ev.preventDefault(); const t = Object.fromEntries(new FormData(ev.target)); ecrire((x) => { x.tete = {...x.tete, ...t}; }, 'Fiche enregistrée'); });
   let puce = '';
   const trier = () => { const t = nrm($('#ftmf', pane).value); $$('.porte', pane).forEach((b) => { b.hidden = !b.dataset.t.includes(t) || (!!puce && !b.dataset.ftm.split(',').map((v) => v.trim()).includes(puce)); }); };
