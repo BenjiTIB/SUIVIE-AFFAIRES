@@ -599,6 +599,12 @@ html:not([data-theme=dark]) tbody tr:hover td{background:#f5eee2}
 #view>.top h1 .b,#view>.top h1 .b a{color:#8a530f;text-transform:none}
 #view>.top h1 .b{background:#fbf1e2}
 /* ===== v5c : mise en place ===== */
+#view>.top,#view>.content,body.sc #view>.top{max-width:none;margin-inline:0}
+#view>.top,body.sc #view>.top{padding-inline:clamp(16px,2.2vw,48px)}
+#view>.content{padding-inline:clamp(16px,2.2vw,48px)}
+.hrech{display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:relative;z-index:1}
+.hrech .in{flex:0 1 560px;width:100%;height:46px;font-size:15px}
+.hrech span{font-size:13px;color:var(--mut)}
 #view>.content{margin-top:0;padding-top:28px}
 #view>.content:has(>.kpis:first-child),#view>.content:has(>.card:first-child){margin-top:-46px;padding-top:0}
 #view>.content>*+.card,#view>.content>*+.kpis,#view>.content>.card+*,#view>.content>.kpis+*{margin-top:18px}
@@ -1097,18 +1103,18 @@ async function route() {
   renderNav();
 }
 function renderNav() {
-  const item = (c) => { const X = cache[c.id]; const K = X ? calc(X).K : (HOME && HOME.rows && (HOME.rows.find((r) => r.id === c.id) || {}).K); return `<a href="#/c/${c.id}/${cur.id === c.id ? cur.tab : 'synthese'}" class="${cur.id === c.id ? 'on' : ''}" data-s="${cleS(c)}" title="${esc(c.ref_code)} · ${esc(c.nom)}"><span class="rf">${esc(c.ref_code)}</span><span class="nm">${esc(c.nom)}</span>${K ? `<span class="mg${K.marge < 0 ? ' neg' : ''}">${P(K.mpct)}</span>` : ''}</a>`; };
+  const item = (c) => { const X = cache[c.id]; const K = X ? calc(X).K : (HOME && HOME.rows && (HOME.rows.find((r) => r.id === c.id) || {}).K); return `<a href="#/c/${c.id}/${cur.id === c.id ? cur.tab : 'synthese'}" class="${cur.id === c.id ? 'on' : ''}" data-s="${cleS(c)}"${c.actif === false ? ' data-arch hidden' : ''} title="${esc(c.ref_code)} · ${esc(c.nom)}${c.actif === false ? ' (archivée)' : ''}"><span class="rf">${esc(c.ref_code)}</span><span class="nm">${esc(c.nom)}</span>${K ? `<span class="mg${K.marge < 0 ? ' neg' : ''}">${P(K.mpct)}</span>` : ''}</a>`; };
   $('#navtop').innerHTML = [['#/', 'Affaires', !cur.page], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/achats', 'Planning achats', cur.page === 'achats'], ['#/fiches', 'Fiches FTM', cur.page === 'fiches'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/journal', 'Historique', cur.page === 'journal'], ['#/recherche', 'Recherche', cur.page === 'recherche']].filter(([h]) => ADMIN || h === '#/pointer' || h === '#/fiches').map(([h, l, on]) => `<a href="${h}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${l}</a>`).join('');
-  $('#nav').innerHTML = LIST.filter((c) => c.actif !== false).map(item).join('') || '<div style="padding:8px 10px;font-size:12.5px">Aucune affaire</div>';
+  $('#nav').innerHTML = LIST.map(item).join('') || '<div style="padding:8px 10px;font-size:12.5px">Aucune affaire</div>';
   $('#mobsel').innerHTML = !ADMIN ? `<option value="#/pointer"${cur.page === 'pointer' ? ' selected' : ''}>Pointage des heures</option><option value="#/fiches"${cur.page === 'fiches' ? ' selected' : ''}>Fiches FTM</option>` : `<option value="" hidden${cur.id ? '' : ' selected'}>${({pilotage: 'Tableau de bord', achats: 'Planning achats', recherche: 'Recherche globale', pointer: 'Pointage des heures', rapport: 'Rapport mensuel', journal: 'Historique des modifications'})[cur.page] || 'Choisir une affaire…'}</option>` + LIST.filter((c) => c.actif !== false || cur.id === c.id).map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
   filtrer();
 }
 /* recherche d'affaire (n°, nom, client) : filtre le menu et le tableau d'accueil ; Entrée ouvre la 1re */
 const cleS = (c) => esc(nrm(`${c.ref_code} ${c.nom} ${c.client || ''}`));
-function filtrer() { const t = String($('#chq').value).split(/\s+/).map(nrm).filter(Boolean); $$('[data-s]').forEach((e) => { e.hidden = !t.every((w) => e.dataset.s.includes(w)); }); }
+function filtrer() { const t = String($('#chq').value).split(/\s+/).map(nrm).filter(Boolean); $$('[data-s]').forEach((e) => { e.hidden = !t.every((w) => e.dataset.s.includes(w)) || ('arch' in e.dataset && !t.length); }); }
 $('#chq').addEventListener('input', filtrer);
 $('#chq').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const a = $$('#nav a[data-s]').find((x) => !x.hidden); if (a) location.hash = a.getAttribute('href'); else if (e.target.value.trim()) location.hash = '#/recherche/' + encodeURIComponent(e.target.value.trim()); } else if (e.key === 'Escape') { e.target.value = ''; filtrer(); } });
-document.addEventListener('keydown', (e) => { if (e.key === '/' && !e.target.closest('input,textarea,select,[contenteditable]')) { e.preventDefault(); const r = $('#rq') || $('#chq'); r.focus(); r.select(); } });
+document.addEventListener('keydown', (e) => { if (e.key === '/' && !e.target.closest('input,textarea,select,[contenteditable]')) { e.preventDefault(); const r = $('#rq') || $('#hq') || $('#chq'); r.focus(); r.select(); } });
 $('#mobsel').addEventListener('change', (e) => { if (e.target.value) location.hash = e.target.value; });
 /* mobile : ☰ ouvre les pages, 🔍 cherche une affaire (n°, nom, client) */
 const aller = (o) => { location.hash = o.v; };
@@ -1143,10 +1149,10 @@ async function renderHome() {
   if (tok !== homeTok || cur.id || cur.page) return;
   dessinerHome(rows, false);
 }
-let homeF = 'cours', homeS = {k: 'ref', d: 1};
+let homeF = 'cours', homeS = {k: 'ref', d: 1}, homeQ = '';
 try { homeF = localStorage.getItem('suivi_hf') || 'cours'; } catch (e) {}
 function dessinerHome(res, vieux) {
-  const anim = !$('#hth', view);
+  const anim = !$('#hth', view), saisie = document.activeElement && document.activeElement.id === 'hq';
   const byId = new Map(res.map((r) => [String(r.id), r]));
   const rows = LIST.map((c) => { const r = byId.get(String(c.id)); return [c, r && !r.err ? r : null]; });
   const act = rows.filter(([c, R]) => R && c.actif !== false);
@@ -1163,6 +1169,7 @@ function dessinerHome(res, vieux) {
       ${kpi('Marge prévisionnelle', E0(tmg), tm ? P(tmg / tm) + ' du marché' : '', tmg < 0, true)}
     </div>
     ${nInc ? `<div class="hal"><span><b>${nInc} affaire${nInc > 1 ? 's' : ''} à compléter</b> : devis ou heures non saisis, leur marge est donc surestimée.</span><button class="btn sec sm" type="button" id="goinc">Voir la liste</button></div>` : ''}
+    <div class="hrech"><input class="in" id="hq" type="search" placeholder="Rechercher une affaire : numéro, nom ou client" aria-label="Rechercher une affaire par numéro, nom ou client" autocomplete="off" value="${esc(homeQ)}"><span id="hn" role="status"></span></div>
     <div class="card"><div class="bar"><div class="seg" role="group" aria-label="Filtrer les affaires">${FL.map(([k, l, f]) => `<button type="button" data-f="${k}" aria-pressed="${k === homeF}">${l}<span class="cnt">${rows.filter(f).length}</span></button>`).join('')}</div><span class="sp"></span><span class="leg"><span class="gauge ok"><i style="width:60%"></i></span>Marge prévue, le trait marque l'objectif de 15 %</span></div>
       <div class="tw"><table><thead><tr id="hth"></tr></thead><tbody id="htb"></tbody></table></div></div>
   </div>`;
@@ -1170,17 +1177,23 @@ function dessinerHome(res, vieux) {
   const draw = () => {
     const f = (FL.find((x) => x[0] === homeF) || FL[0])[2];
     $('#hth').innerHTML = COLS.map(([k, l, al]) => `<th class="${al || ''}"${homeS.k === k ? ` aria-sort="${homeS.d > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" class="sortb" data-k="${k}">${l}${homeS.k === k ? (homeS.d > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('');
-    const L = rows.filter(f).sort((a, b) => { const x = v(...a, homeS.k), y = v(...b, homeS.k); return (typeof x === 'string' ? x.localeCompare(y, 'fr', {numeric: true}) : x - y) * homeS.d; });
+    const mots = homeQ.split(/\s+/).map(nrm).filter(Boolean);
+    const L = rows.filter(mots.length ? ([c]) => mots.every((w) => nrm(`${c.ref_code} ${c.nom} ${c.client || ''}`).includes(w)) : f).sort((a, b) => { const x = v(...a, homeS.k), y = v(...b, homeS.k); return (typeof x === 'string' ? x.localeCompare(y, 'fr', {numeric: true}) : x - y) * homeS.d; });
     $('#htb').innerHTML = L.map(([c, R]) => { if (!R) return `<tr><td class="l" colspan="6">${esc(c.ref_code)} ${esc(c.nom)} : chargement impossible, rechargez la page.</td></tr>`;
       const g = R.inc ? 'mut' : R.K.marge < 0 ? 'bad' : R.K.mpct < OBJ ? 'warn' : 'ok', w = R.K.marge < 0 ? 100 : Math.min(Math.max(R.K.mpct / 0.4, 0), 1) * 100;
       const manque = [R.md && `<a href="#/c/${c.id}/devis">devis</a>`, R.mh && `<a href="#/c/${c.id}/heures">heures</a>`].filter(Boolean).join(' et ');
-      return `<tr class="click" data-go="#/c/${c.id}/synthese" data-s="${cleS(c)}"><td class="l af"><a class="aff" href="#/c/${c.id}/synthese"><span class="rf">${esc(c.ref_code)}</span>${esc(c.nom)}</a>${c.actif === false ? ' <span class="b mut">Archivée</span>' : ''}</td><td class="l cl">${esc(c.client || '—')}</td><td>${E0(R.K.marche)}</td><td>${P(R.K.avFact)}${spark(R.sp)}</td><td class="mg${R.inc ? ' inc' : ''}"title="${R.inc ? INC_TIP + ' ' : ''}Dépenses à date : ${E0(R.K.depenses)}. Prix de revient prévu : ${E0(R.K.pr)}."><b${R.inc ? '' : sgn(R.K.marge)}>${E0(R.K.marge)}</b><div class="mgg"><span class="gauge ${g}"><i style="width:${w}%"></i></span><span${R.inc ? '' : sgn(R.K.mpct)}>${P(R.K.mpct)}</span></div></td><td class="l">${R.nA ? `<span class="b ${R.bad ? 'bad' : 'warn'}">${R.nA} point${R.nA > 1 ? 's' : ''}</span>` : '<span class="b ok">RAS</span>'}<span class="sm">Graneet : ${c.derniere_synchro ? D(c.derniere_synchro) : 'jamais lu'}</span></td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">Aucune affaire dans ce filtre.</td></tr>';
+      return `<tr class="click" data-go="#/c/${c.id}/synthese" data-s="${cleS(c)}"><td class="l af"><a class="aff" href="#/c/${c.id}/synthese"><span class="rf">${esc(c.ref_code)}</span>${esc(c.nom)}</a>${c.actif === false ? ' <span class="b mut">Archivée</span>' : ''}</td><td class="l cl">${esc(c.client || '—')}</td><td>${E0(R.K.marche)}</td><td>${P(R.K.avFact)}${spark(R.sp)}</td><td class="mg${R.inc ? ' inc' : ''}"title="${R.inc ? INC_TIP + ' ' : ''}Dépenses à date : ${E0(R.K.depenses)}. Prix de revient prévu : ${E0(R.K.pr)}."><b${R.inc ? '' : sgn(R.K.marge)}>${E0(R.K.marge)}</b><div class="mgg"><span class="gauge ${g}"><i style="width:${w}%"></i></span><span${R.inc ? '' : sgn(R.K.mpct)}>${P(R.K.mpct)}</span></div></td><td class="l">${R.nA ? `<span class="b ${R.bad ? 'bad' : 'warn'}">${R.nA} point${R.nA > 1 ? 's' : ''}</span>` : '<span class="b ok">RAS</span>'}<span class="sm">Graneet : ${c.derniere_synchro ? D(c.derniere_synchro) : 'jamais lu'}</span></td></tr>`; }).join('') || `<tr><td colspan="6" class="empty">${mots.length ? 'Aucune affaire ne correspond.' : 'Aucune affaire dans ce filtre.'}</td></tr>`;
+    $('#hn').textContent = mots.length ? `${L.length} résultat${L.length > 1 ? 's' : ''}, toutes affaires confondues` : '';
     $$('tr[data-go]', view).forEach((tr) => tr.addEventListener('click', (e) => { if (!e.target.closest('a')) location.hash = tr.dataset.go; }));
     $$('.sortb', view).forEach((b) => b.addEventListener('click', () => { const k = b.dataset.k; homeS = homeS.k === k ? {k, d: -homeS.d} : {k, d: ['ref', 'client'].includes(k) ? 1 : -1}; draw(); }));
     filtrer();
   };
   $$('[data-f]', view).forEach((b) => b.addEventListener('click', () => { homeF = b.dataset.f; try { localStorage.setItem('suivi_hf', homeF); } catch (e) {} $$('[data-f]', view).forEach((x) => x.setAttribute('aria-pressed', x === b)); draw(); }));
   draw();
+  const hq = $('#hq');
+  hq.addEventListener('input', () => { homeQ = hq.value; draw(); });
+  hq.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const tr = $('#htb tr[data-go]:not([hidden])'); if (tr && homeQ.trim()) location.hash = tr.dataset.go; } else if (e.key === 'Escape') { hq.value = homeQ = ''; draw(); } });
+  if (saisie) { hq.focus(); hq.setSelectionRange(hq.value.length, hq.value.length); }
   $('#addch2').addEventListener('click', () => drawerChantier(null));
   const gi = $('#goinc'); if (gi) gi.addEventListener('click', () => { const b = $('[data-f="inc"]', view); if (b) { b.click(); b.scrollIntoView({block: 'center', behavior: RM ? 'auto' : 'smooth'}); } });
 }
