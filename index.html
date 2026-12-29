@@ -2192,7 +2192,7 @@ async function renderFiches(id) {
   let F = [];
   try { F = await q(db.from('fiches_ftm').select('*')); } catch (e) { toast(e.message, true); }
   const par = new Map(F.map((x) => [x.chantier_id, x]));
-  const L = LIST.filter((x) => x.actif !== false || par.has(x.id)).sort((a, b) => (par.has(b.id) - par.has(a.id)) || String(a.ref_code).localeCompare(String(b.ref_code)));
+  const L = [...LIST].sort((a, b) => String(a.ref_code).localeCompare(String(b.ref_code), 'fr', {numeric: true}));
   const pane = $('#pane'); if (!pane) return;
   pane.innerHTML = `<div class="ftm-barre"><input class="in" id="ftmq" type="search" placeholder="Rechercher une affaire" aria-label="Rechercher une affaire"></div><div class="ftm-liste">${L.map((x) => { const y = par.get(x.id), n = y ? (y.contenu.portes || []).length : 0; return `<a class="ftm-aff${y ? ' plein' : ''}" href="#/fiches/${x.id}" data-t="${esc(nrm(`${x.ref_code} ${x.nom} ${x.client || ''}`))}"><span class="plaque">${esc(x.ref_code)}</span><b>${esc(x.nom)}</b><small>${y ? `${n} ouvrage${n > 1 ? 's' : ''} · modifiée le ${D(y.modifie_le)}` : 'Fiche à créer'}</small></a>`; }).join('')}</div><div class="ftm-vide" id="ftm0" hidden>Aucune affaire ne correspond. Si elle n’est pas encore dans l’application, ajoutez-la depuis la page Affaires avec « Nouvelle affaire ».</div>`;
   $('#ftmq').addEventListener('input', (e) => { const t = nrm(e.target.value); $$('.ftm-aff', pane).forEach((a) => { a.hidden = !a.dataset.t.includes(t); }); $('#ftm0').hidden = !!$$('.ftm-aff', pane).some((a) => !a.hidden); });
