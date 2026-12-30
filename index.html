@@ -735,6 +735,8 @@ html{scroll-behavior:auto}
 .asn{padding:0 14px 9px;font-size:11px;color:var(--mut)}
 @media(max-width:600px){.asb{padding:0 8px}.asb span+span{display:none}.asp{right:8px;left:8px;width:auto;bottom:80px}}
 @media print{.asb,.asp{display:none!important}}
+.dirpts{margin:0;padding-left:16px}.dirpts li{margin:2px 0}.dirpts a{color:inherit}
+@media print{#view .bar,#view [data-dem]{display:none!important}}
 
 /* ===== v6 : corrections visuelles ===== */
 /* bandeau : texture étirée (plus de raccord horizontal), titre sur une ligne, pas de vide sous les onglets */
@@ -1119,6 +1121,7 @@ async function route() {
   } else if (h[0] === 'heures' || h[0] === 'pointer') { cur = {id: null, page: 'pointer'}; renderPointer(); }
   else if (h[0] === 'fiches') { cur = {id: null, page: 'fiches'}; renderNav(); renderFiches(h[1]); }
   else if (h[0] === 'pilotage') { cur = {id: null, page: 'pilotage'}; renderNav(); await renderPilotage(); }
+  else if (h[0] === 'direction') { cur = {id: null, page: 'direction'}; renderNav(); await renderDirection(); }
   else if (h[0] === 'afaire') { cur = {id: null, page: 'afaire'}; renderNav(); await renderAFaire(); }
   else if (h[0] === 'achats') { cur = {id: null, page: 'achats'}; renderNav(); await renderPlanning(); }
   else if (h[0] === 'rapport') { cur = {id: null, page: 'rapport'}; renderNav(); renderRapport(h[1]); }
@@ -1129,9 +1132,9 @@ async function route() {
 }
 function renderNav() {
   const item = (c) => { const X = cache[c.id]; const K = X ? calc(X).K : (HOME && HOME.rows && (HOME.rows.find((r) => r.id === c.id) || {}).K); return `<a href="#/c/${c.id}/${cur.id === c.id ? cur.tab : 'synthese'}" class="${cur.id === c.id ? 'on' : ''}" data-s="${cleS(c)}"${c.actif === false ? ' data-arch hidden' : ''} title="${esc(c.ref_code)} · ${esc(c.nom)}${c.actif === false ? ' (archivée)' : ''}"><span class="rf">${esc(c.ref_code)}</span><span class="nm">${esc(c.nom)}</span>${K ? `<span class="mg${K.marge < 0 ? ' neg' : ''}">${P(K.mpct)}</span>` : ''}</a>`; };
-  $('#navtop').innerHTML = [['#/', 'Affaires', !cur.page], ['#/afaire', 'À faire', cur.page === 'afaire'], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/achats', 'Planning achats', cur.page === 'achats'], ['#/fiches', 'Fiches FTM', cur.page === 'fiches'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/journal', 'Historique', cur.page === 'journal'], ['#/recherche', 'Recherche', cur.page === 'recherche']].filter(([h]) => ADMIN || h === '#/pointer' || h === '#/fiches').map(([h, l, on]) => `<a href="${h}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${l}</a>`).join('');
+  $('#navtop').innerHTML = [['#/', 'Affaires', !cur.page], ['#/direction', 'Direction', cur.page === 'direction'], ['#/afaire', 'À faire', cur.page === 'afaire'], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/achats', 'Planning achats', cur.page === 'achats'], ['#/fiches', 'Fiches FTM', cur.page === 'fiches'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/journal', 'Historique', cur.page === 'journal'], ['#/recherche', 'Recherche', cur.page === 'recherche']].filter(([h]) => ADMIN || h === '#/pointer' || h === '#/fiches').map(([h, l, on]) => `<a href="${h}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${l}</a>`).join('');
   $('#nav').innerHTML = LIST.map(item).join('') || '<div style="padding:8px 10px;font-size:12.5px">Aucune affaire</div>';
-  $('#mobsel').innerHTML = !ADMIN ? `<option value="#/pointer"${cur.page === 'pointer' ? ' selected' : ''}>Pointage des heures</option><option value="#/fiches"${cur.page === 'fiches' ? ' selected' : ''}>Fiches FTM</option>` : `<option value="" hidden${cur.id ? '' : ' selected'}>${({afaire: 'À faire', pilotage: 'Tableau de bord', achats: 'Planning achats', recherche: 'Recherche globale', pointer: 'Pointage des heures', rapport: 'Rapport mensuel', journal: 'Historique des modifications'})[cur.page] || 'Choisir une affaire…'}</option>` + LIST.filter((c) => c.actif !== false || cur.id === c.id).map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
+  $('#mobsel').innerHTML = !ADMIN ? `<option value="#/pointer"${cur.page === 'pointer' ? ' selected' : ''}>Pointage des heures</option><option value="#/fiches"${cur.page === 'fiches' ? ' selected' : ''}>Fiches FTM</option>` : `<option value="" hidden${cur.id ? '' : ' selected'}>${({direction: 'Direction', afaire: 'À faire', pilotage: 'Tableau de bord', achats: 'Planning achats', recherche: 'Recherche globale', pointer: 'Pointage des heures', rapport: 'Rapport mensuel', journal: 'Historique des modifications'})[cur.page] || 'Choisir une affaire…'}</option>` + LIST.filter((c) => c.actif !== false || cur.id === c.id).map((c) => `<option value="#/c/${c.id}/${cur.tab || 'synthese'}"${cur.id === c.id ? ' selected' : ''}>${esc(c.ref_code)} · ${esc(c.nom)}</option>`).join('');
   filtrer();
 }
 /* recherche d'affaire (n°, nom, client) : filtre le menu et le tableau d'accueil ; Entrée ouvre la 1re */
@@ -1143,7 +1146,7 @@ document.addEventListener('keydown', (e) => { if (e.key === '/' && !e.target.clo
 $('#mobsel').addEventListener('change', (e) => { if (e.target.value) location.hash = e.target.value; });
 /* mobile : ☰ ouvre les pages, 🔍 cherche une affaire (n°, nom, client) */
 const aller = (o) => { location.hash = o.v; };
-$('#mobmenu').addEventListener('click', (e) => DD.ouvrir(e.currentTarget, [['#/', 'Toutes les affaires', !cur.page && !cur.id], ['#/afaire', 'À faire', cur.page === 'afaire'], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/achats', 'Planning achats', cur.page === 'achats'], ['#/fiches', 'Fiches FTM', cur.page === 'fiches'], ['#/recherche', 'Recherche globale', cur.page === 'recherche'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/journal', 'Historique', cur.page === 'journal']].filter(([v]) => ADMIN || v === '#/pointer' || v === '#/fiches').map(([v, l, sel]) => ({ v, l, sel })), aller));
+$('#mobmenu').addEventListener('click', (e) => DD.ouvrir(e.currentTarget, [['#/', 'Toutes les affaires', !cur.page && !cur.id], ['#/direction', 'Direction', cur.page === 'direction'], ['#/afaire', 'À faire', cur.page === 'afaire'], ['#/pilotage', 'Tableau de bord', cur.page === 'pilotage'], ['#/achats', 'Planning achats', cur.page === 'achats'], ['#/fiches', 'Fiches FTM', cur.page === 'fiches'], ['#/recherche', 'Recherche globale', cur.page === 'recherche'], ['#/pointer', 'Pointage des heures', cur.page === 'pointer'], ['#/rapport', 'Rapport mensuel', cur.page === 'rapport'], ['#/journal', 'Historique', cur.page === 'journal']].filter(([v]) => ADMIN || v === '#/pointer' || v === '#/fiches').map(([v, l, sel]) => ({ v, l, sel })), aller));
 $('#mobq')?.addEventListener('click', (e) => DD.ouvrir(e.currentTarget, LIST.filter((c) => c.actif !== false).map((c) => ({ l: `${c.ref_code} · ${c.nom}`, s: c.client || '', v: `#/c/${c.id}/synthese`, sel: cur.id === c.id })), aller, true));
 addEventListener('hashchange', naviguer);
 $('#addch').addEventListener('click', () => drawerChantier(null));
@@ -1354,6 +1357,7 @@ function tSynthese(pane, X, R) {
     <div class="tw"><table><thead><tr><th class="l">Indicateur (nom Excel)</th><th>${D(ref.date)}</th><th>Aujourd'hui</th><th>Écart</th></tr></thead><tbody>
     ${ev.map(([l, s, o, n, colored, pc]) => { const f = pc ? P : E, d = n - o; return `<tr><td class="l">${l}${s ? ` <span class="mut">· ${s}</span>` : ''}</td><td>${f(o)}</td><td><b>${f(n)}</b></td><td${colored ? (d < 0 ? ' class="n"' : ' class="p"') : ''}>${d > 0 ? '+' : ''}${f(d)}</td></tr>`; }).join('')}</tbody></table></div>` : ''}</div>`;
   $('#ref-save', pane).addEventListener('click', () => drawerReference(K));
+  dirCarte(pane, cur.id, X);
   requestAnimationFrame(() => requestAnimationFrame(() => $$('.prog i', pane).forEach((i) => { i.style.width = Math.max(0, Math.min(100, i.dataset.w)) + '%'; })));
   lineChart($('#fmarge'), [{name: 'Marge prévisionnelle', color: 'var(--acc)', pts: X.histo.map((h) => [h.jour, +h.marge])}], {zero: true, fmt: E0, h: 230});
 }
@@ -2280,6 +2284,7 @@ const JRN = (() => {
   const what = (r) => { const a = r.apres || r.avant || {};
     if (r.table_modifiee === 'fiches_ftm') { const av = (r.avant || {}).contenu || {}, ap = (r.apres || {}).contenu || {}, R = [...liste(av.portes, ap.portes, 'repere'), ...liste(av.lots, ap.lots, 'nom'), ...ecarts(av.tete, ap.tete)]; return R.slice(0, 6).join(' · ') + (R.length > 6 ? ` · et ${R.length - 6} autre(s)` : '') || 'aucun changement'; }
     if (r.table_modifiee === 'documents' || r.table_modifiee === 'commandes_achats' || r.table_modifiee === 'elements' || r.table_modifiee === 'facturations_client') { const nom = `<b>${esc(a.titre || a.nom || a.designation || a.numero || '')}</b>`; return r.operation === 'UPDATE' ? `${nom} · ${ecarts(r.avant, r.apres).join(' · ') || ((r.avant || {}).stockage !== (r.apres || {}).stockage ? 'fichier mis en ligne' : 'aucun changement')}` : nom; }
+    if (r.table_modifiee === 'saisies' && a.cle === 'direction') { const R = liste(((r.avant || {}).valeur || {}).actions, ((r.apres || {}).valeur || {}).actions, 'texte'); return '<b>Suivi direction</b> · ' + (R.join(' · ') || 'aucun changement'); }
     if (r.table_modifiee === 'saisies') { const av = (r.avant || {}).valeur || {}, ap = (r.apres || {}).valeur || {}; const ch = [...new Set([...Object.keys(av), ...Object.keys(ap)])].filter((k) => JSON.stringify(av[k]) !== JSON.stringify(ap[k])); const fv = (k, v) => v === undefined || v === null ? '∅' : ['marge_prevue', 'avancement', 'objectif'].includes(k) && typeof v === 'number' ? P(v) : ['far_force', 'part2_montant'].includes(k) && typeof v === 'number' ? E(v) : esc(v);
       return `<b>${esc(objet(a.cle))}</b> · ${ch.map((k) => `${esc(nice(k))} : ${fv(k, av[k])} → ${fv(k, ap[k])}`).join(' · ') || 'aucun changement'}`; }
     if (r.table_modifiee === 'pointages') return `${esc(a.personne)} · ${esc(a.poste)} · S${a.semaine}/${a.annee} · ${H(+a.heures)}`;
@@ -2464,15 +2469,129 @@ async function tElements(pane, X) {
   draw();
 }
 /* tout ce qui attend une action, toutes affaires : achats, livraisons, paiements, FTM, tâches Élan */
-async function renderAFaire() {
-  view.innerHTML = SK('Chargement de ce qui reste à faire…');
-  let els, deb, fiches, cartes;
+/* ============ direction : l'état de chaque affaire, les actions demandées, l'activité de l'équipe ============ */
+const dirActions = (X) => ((X.S.direction || {}).actions || []);
+const dirRetard = (a) => !a.fait_le && !!a.echeance && a.echeance < auj();
+async function dirEcrire(id, faire) {
+  // relu avant d'écrire : deux personnes peuvent suivre la même affaire
+  const rows = await q(db.from('saisies').select('*').eq('chantier_id', id).eq('cle', 'direction'));
+  const X = await ensure(id); X.S.direction = Object.assign({}, rows[0] && rows[0].valeur);
+  await saveSaisie(id, 'direction', {actions: faire(dirActions(X).slice())});
+}
+function drawerAction(id, a, apres) {
+  const c = LIST.find((x) => x.id === id) || {}, o = a || {priorite: 'Normale'};
+  openDrawer(`<form id="fdir" style="display:contents">${dhead(a ? 'Action demandée' : 'Demander une action', `${esc(c.ref_code)} · ${esc(c.nom)}`)}<div class="db">${fl('Ce qu’il faut faire', `<textarea class="in" name="texte" rows="3" required>${esc(o.texte || '')}</textarea>`)}${fl('Pour qui', inp('pour', o.pour))}<div class="frow">${fl('Pour le', inp('echeance', o.echeance, 'date'))}${fl('Priorité', `<select class="in" name="priorite">${opts(['Normale', 'Urgente'], o.priorite)}</select>`)}</div>${fl('Réponse ou commentaire', `<textarea class="in" name="reponse" rows="2">${esc(o.reponse || '')}</textarea>`)}<label class="fld" style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" name="fait"${o.fait_le ? ' checked' : ''}><span>Action faite</span></label></div><div class="df">${a ? '<button class="btn sec" type="button" id="dirdel">Supprimer</button>' : ''}<span style="flex:1"></span><button class="btn sec" type="button" data-close>Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`, (d) => {
+    const envoyer = async (faire) => { try { await dirEcrire(id, faire); closeDrawer(); toast('Enregistré'); await apres(); } catch (e) { toast('Enregistrement impossible : ' + e.message, true, 4000); } };
+    $('#fdir', d).addEventListener('submit', (ev) => {
+      ev.preventDefault(); const f = new FormData(ev.target), g = (k) => String(f.get(k) || '').trim();
+      const n = Object.assign({}, a || {id: Date.now().toString(36), cree_le: auj(), par: who()}, {texte: g('texte'), pour: g('pour'), echeance: g('echeance'), priorite: g('priorite'), reponse: g('reponse'), fait_le: f.get('fait') ? o.fait_le || auj() : ''});
+      envoyer((L) => (a ? L.map((x) => x.id === a.id ? n : x) : [...L, n]));
+    });
+    const del = $('#dirdel', d); if (del) del.addEventListener('click', () => { if (confirm('Supprimer cette action ? Elle restera visible dans l’historique.')) envoyer((L) => L.filter((x) => x.id !== a.id)); });
+  });
+}
+const dirLigneAction = (a) => `<span class="b ${a.fait_le ? 'ok' : dirRetard(a) ? 'bad' : a.priorite === 'Urgente' ? 'warn' : 'mut'}">${a.fait_le ? 'Faite le ' + D(a.fait_le) : dirRetard(a) ? 'En retard' : a.priorite === 'Urgente' ? 'Urgente' : 'À faire'}</span>`;
+/* carte « Suivi direction » en bas de la synthèse d'une affaire */
+function dirCarte(pane, id, X) {
+  const L = dirActions(X), box = document.createElement('div'); box.className = 'card';
+  box.innerHTML = `<div class="hd"><h2>Suivi direction</h2><span class="sub">Actions demandées sur cette affaire</span><button class="btn sec" type="button" data-n style="margin-left:auto">Demander une action</button></div>${L.length ? `<div class="tw"><table><thead><tr><th class="l">Action</th><th class="l">Pour</th><th>Échéance</th><th class="l">État</th><th class="l">Réponse</th></tr></thead><tbody>${L.map((a, i) => `<tr class="click" data-i="${i}" tabindex="0"><td class="l" style="white-space:normal">${esc(a.texte)}</td><td class="l">${esc(a.pour || '—')}</td><td>${D(a.echeance)}</td><td class="l">${dirLigneAction(a)}</td><td class="l" style="white-space:normal">${esc(a.reponse || '')}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Aucune action demandée.</div>'}`;
+  pane.appendChild(box);
+  const apres = () => apresSaisie();
+  $('[data-n]', box).addEventListener('click', () => drawerAction(id, null, apres));
+  $$('tr[data-i]', box).forEach((tr) => { const go = () => drawerAction(id, L[+tr.dataset.i], apres); tr.addEventListener('click', go); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); }); });
+}
+/* pourquoi une affaire est rouge ou orange */
+function dirEtat(c, X, R, els, deb, fiche, facts) {
+  const P0 = [], add = (niv, texte, onglet) => P0.push({niv, texte, onglet}), pl = (n) => n > 1 ? 's' : '';
+  const inc = incomplet(X), obj = R.par.objectif;
+  if (!inc && R.K.marge < 0) add('bad', `Marge négative : ${E0(R.K.marge)}`, 'synthese');
+  else if (!inc && R.K.mpct < obj) add('warn', `Marge ${P(R.K.mpct)}, objectif ${P(obj)}`, 'synthese');
+  for (const [niv, html, onglet] of R.alerts) { const t = document.createElement('span'); t.innerHTML = html; add(niv, t.textContent, onglet); }
+  const achR = deb.filter(retardAch).length + els.filter((e) => e.statut !== 'Annulé' && elRetard(e)).length;
+  if (achR) add('bad', `${achR} achat${pl(achR)} en retard (commande ou livraison)`, 'achats');
+  const sansDate = deb.filter((o) => attente(o) && !o.date_cible).length;
+  if (sansDate) add('warn', `${sansDate} débours sans date d’achat : aucune alerte possible`, 'achats');
+  const ftm = fiche ? ftmSuivi(fiche.contenu) : [];
+  const aFact = r2(ftm.filter((x) => x.etat === 'afacturer' || x.etat === 'partielle').reduce((s, x) => s + x.reste, 0)), relance = ftm.filter((x) => x.retard).length;
+  if (aFact > 0) add('warn', `FTM acceptées à facturer : ${E0(aFact)}`, 'ftm');
+  if (relance) add('warn', `${relance} FTM sans réponse depuis plus de 15 jours`, 'ftm');
+  const fr = facts.filter((f) => f.type !== 'Avoir' && f.encaissement !== 'Payée' && f.echeance && f.echeance < auj());
+  if (fr.length) add('bad', `${fr.length} facture${pl(fr.length)} client échue${pl(fr.length)}`, 'facturation');
+  const actR = dirActions(X).filter(dirRetard).length;
+  if (actR) add('bad', `${actR} action${pl(actR)} demandée${pl(actR)} en retard`, 'synthese');
+  const F = X.S.fiche || {}, resp = [F.conducteur, F.chef].filter(Boolean).join(' · ');
+  const manque = [!X.devis.length && ['devis', 'devis'], !X.pointages.length && ['heures', 'heures'], !deb.length && !els.length && ['achats', 'achats'], !resp && ['fiche', 'responsable']].filter(Boolean);
+  const feu = P0.some((p) => p.niv === 'bad') ? 'bad' : P0.length ? 'warn' : inc ? 'mut' : 'ok';
+  P0.sort((a, b) => (a.niv === 'bad' ? 0 : 1) - (b.niv === 'bad' ? 0 : 1));
+  return {c, X, R, feu, points: P0, manque, resp, aFact, achR, echu: fr.reduce((s, f) => s + (+f.reste_ttc || 0), 0) + (X.G.situations || []).filter((s) => +s.reste > 0 && s.echeance && s.echeance < auj()).reduce((s, x) => s + +x.reste, 0)};
+}
+const DIR_FEU = {bad: ['Rouge', 0], warn: ['Orange', 1], mut: ['À compléter', 2], ok: ['Vert', 3]};
+let dirTok = 0; const dirVue = {feu: '', resp: '', t: ''};
+async function renderDirection() {
+  const tok = ++dirTok; if (!$('#dirb')) view.innerHTML = SK('Chargement de la vue direction…');
+  let A, els, deb, fiches, facts, journal;
   try {
-    [els, deb, fiches, cartes] = await Promise.all([
+    A = (await chargerTout()).filter(([c]) => c.actif !== false);
+    [els, deb, fiches, facts, journal] = await Promise.all([
       tousLes(() => db.from('elements').select('*').order('id')),
       tousLes(() => db.from('commandes_achats').select(COLS_ACH).order('id')),
       tousLes(() => db.from('fiches_ftm').select('*').order('chantier_id')),
-      q(db.from('elan_cards').select('id,title,due_date,done,chantier_id,archived').eq('done', false).eq('archived', false)).catch(() => [])]);
+      tousLes(() => db.from('facturations_client').select('id,chantier_id,type,echeance,encaissement,reste_ttc').order('id')),
+      q(db.from('journal_modifications').select('*').order('le', {ascending: false}).limit(1000))]);
+  } catch (e) { view.innerHTML = `<div class="loading">Page indisponible : ${esc(e.message)}</div>`; return; }
+  if (tok !== dirTok || cur.page !== 'direction') return;
+  const par = (L) => L.reduce((m, x) => m.set(x.chantier_id, [...(m.get(x.chantier_id) || []), x]), new Map());
+  const E1 = par(els), D1 = par(deb), F1 = par(facts), J1 = par(journal);
+  const rows = A.map(([c, X, R]) => Object.assign(dirEtat(c, X, R, E1.get(c.id) || [], D1.get(c.id) || [], fiches.find((f) => f.chantier_id === c.id), F1.get(c.id) || []), {dern: (J1.get(c.id) || [])[0]}))
+    .sort((a, b) => DIR_FEU[a.feu][1] - DIR_FEU[b.feu][1] || b.points.length - a.points.length || String(a.c.ref_code).localeCompare(String(b.c.ref_code), 'fr', {numeric: true}));
+  const actions = rows.flatMap((r) => dirActions(r.X).map((a) => ({r, a}))).sort((x, y) => (x.a.fait_le ? 1 : 0) - (y.a.fait_le ? 1 : 0) || String(x.a.echeance || '9999').localeCompare(String(y.a.echeance || '9999')));
+  const ouvertes = actions.filter((x) => !x.a.fait_le), resps = [...new Set(rows.map((r) => r.resp).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const sum = (k) => rows.reduce((s, r) => s + r[k], 0), n = (f) => rows.filter((r) => r.feu === f).length;
+  const semaine = Date.now() - 7 * 864e5, gens = {}; for (const j of journal) if (Date.parse(j.le) >= semaine) { const k = JRN.by(j); const g = gens[k] || (gens[k] = {n: 0, aff: new Set(), le: j.le}); g.n++; if (j.chantier_id) g.aff.add(j.chantier_id); }
+  const lu = rows.map((r) => r.X.ext).filter(Boolean).sort().pop(), age = lu ? Math.floor((Date.now() - new Date(lu)) / 864e5) : null;
+  view.innerHTML = enTete('Direction', `${rows.length} affaire${rows.length > 1 ? 's' : ''} en cours : où agir, qui doit le faire, ce qui n’est pas saisi`) + `<div class="content fadein">
+    ${age === null || age > 7 ? `<div class="hal"><span><b>${age === null ? 'Aucune lecture Graneet' : `Données Graneet vieilles de ${age} jours`}</b> : marché, commandes et situations peuvent ne plus être à jour.</span></div>` : ''}
+    <div class="kpis">${kpi('Affaires en rouge', String(n('bad')), `${n('warn')} orange · ${n('ok')} vertes · ${n('mut')} à compléter`, n('bad') > 0, true)}${kpi('FTM acceptées à facturer', E0(sum('aFact')), 'Travaux en plus non encore facturés')}${kpi('Encaissements en retard', E0(sum('echu')), 'Situations et factures échues (TTC)', sum('echu') > 0)}${kpi('Actions ouvertes', String(ouvertes.length), `${ouvertes.filter((x) => dirRetard(x.a)).length} en retard · ${sum('achR')} achats en retard`)}</div>
+    <div class="card"><div class="bar" style="gap:10px;flex-wrap:wrap"><div class="seg" role="group" aria-label="Filtrer par état">${[['', 'Toutes'], ['bad', 'Rouge'], ['warn', 'Orange'], ['ok', 'Vert'], ['mut', 'À compléter']].map(([k, l]) => `<button type="button" data-feu="${k}">${l}<span class="cnt">${k ? n(k) : rows.length}</span></button>`).join('')}</div><select class="in" id="dirr" aria-label="Responsable" style="width:auto;max-width:240px"><option value="">Tous les responsables</option><option value="-">Sans responsable</option>${resps.map((r) => `<option>${esc(r)}</option>`).join('')}</select><input class="in" id="dirq" type="search" placeholder="Numéro, nom, client" aria-label="Chercher une affaire" style="width:auto"><span class="sp"></span><button class="btn sec" type="button" id="dirx">Excel</button><button class="btn sec" type="button" id="dirp">Imprimer / PDF</button><button class="btn sec" type="button" id="dira">Actualiser</button></div>
+      <div class="tw tall"><table class="dense"><thead><tr><th class="l">État</th><th class="l">Affaire</th><th class="l">Responsable</th><th>Marge prévue</th><th class="l">Pourquoi</th><th class="l">Non saisi</th><th class="l">Dernière saisie</th><th></th></tr></thead><tbody id="dirb"></tbody></table></div></div>
+    <div class="card"><div class="hd"><h2>Actions demandées</h2><span class="sub">Cliquez une ligne pour répondre ou la clore</span></div><div class="tw tall"><table><thead><tr><th class="l">Affaire</th><th class="l">Action</th><th class="l">Pour</th><th>Échéance</th><th class="l">État</th><th class="l">Réponse</th></tr></thead><tbody>${actions.map((x, i) => `<tr class="click" data-act="${i}" tabindex="0"><td class="l">${lienAff(x.r.c)}</td><td class="l" style="white-space:normal">${esc(x.a.texte)}</td><td class="l">${esc(x.a.pour || '—')}</td><td>${D(x.a.echeance)}</td><td class="l">${dirLigneAction(x.a)}</td><td class="l" style="white-space:normal">${esc(x.a.reponse || '')}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Aucune action : utilisez « Demander » sur une affaire.</td></tr>'}</tbody></table></div></div>
+    <div class="card"><div class="hd"><h2>Activité des 7 derniers jours</h2><span class="sub">D’après l’historique des modifications</span></div><div class="tw"><table><thead><tr><th class="l">Personne</th><th>Modifications</th><th>Affaires touchées</th><th>Dernière</th></tr></thead><tbody>${Object.entries(gens).sort((a, b) => b[1].n - a[1].n).map(([k, g]) => `<tr><td class="l">${esc(k)}</td><td>${g.n}</td><td>${g.aff.size}</td><td>${D(g.le)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Aucune saisie cette semaine.</td></tr>'}</tbody></table></div></div>
+  </div>`;
+  const choix = () => { const mots = dirVue.t.split(/\s+/).map(nrm).filter(Boolean); return rows.filter((r) => (!dirVue.feu || r.feu === dirVue.feu) && (!dirVue.resp || (dirVue.resp === '-' ? !r.resp : r.resp === dirVue.resp)) && mots.every((w) => nrm(`${r.c.ref_code} ${r.c.nom} ${r.c.client || ''}`).includes(w))); };
+  const draw = () => {
+    $$('[data-feu]', view).forEach((b) => b.setAttribute('aria-pressed', b.dataset.feu === dirVue.feu));
+    $('#dirb').innerHTML = choix().map((r) => { const c = r.c, pts = r.points.map((p) => `<li><a href="#/c/${c.id}/${p.onglet}">${esc(p.texte)}</a></li>`);
+      return `<tr><td class="l"><span class="b ${r.feu}">${DIR_FEU[r.feu][0]}</span></td><td class="l" style="white-space:normal">${lienAff(c)}<span class="sm">${esc(c.client || '')}</span></td><td class="l">${esc(r.resp || '—')}</td><td${r.R.K.marge < 0 ? ' class="n"' : ''}>${incomplet(r.X) ? '<span class="mut" title="' + INC_TIP + '">non fiable</span>' : E0(r.R.K.marge) + '<span class="sm">' + P(r.R.K.mpct) + '</span>'}</td><td class="l" style="white-space:normal;min-width:280px">${pts.length ? `<ul class="dirpts">${pts.slice(0, 3).join('')}</ul>${pts.length > 3 ? `<details><summary>${pts.length - 3} autre(s)</summary><ul class="dirpts">${pts.slice(3).join('')}</ul></details>` : ''}` : '<span class="mut">—</span>'}</td><td class="l" style="white-space:normal">${r.manque.map(([t, l]) => `<a class="b warn" href="#/c/${c.id}/${t}">${l}</a>`).join(' ') || '<span class="b ok">complet</span>'}</td><td class="l">${r.dern ? D(r.dern.le) + '<span class="sm">' + esc(JRN.by(r.dern)) + '</span>' : '<span class="mut">—</span>'}</td><td><button class="btn sec sm" type="button" data-dem="${c.id}">Demander</button></td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">Aucune affaire pour ce filtre.</td></tr>';
+  };
+  const apres = () => renderDirection();
+  $('#dirb').addEventListener('click', (e) => { const b = e.target.closest('[data-dem]'); if (b) drawerAction(rows.find((r) => String(r.c.id) === b.dataset.dem).c.id, null, apres); });
+  $$('tr[data-act]', view).forEach((tr) => { const go = (e) => { if (e.target.closest('a')) return; const x = actions[+tr.dataset.act]; drawerAction(x.r.c.id, x.a, apres); }; tr.addEventListener('click', go); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(e); }); });
+  $$('[data-feu]', view).forEach((b) => b.addEventListener('click', () => { dirVue.feu = b.dataset.feu; draw(); }));
+  $('#dirr').value = dirVue.resp; $('#dirr').addEventListener('change', (e) => { dirVue.resp = e.target.value; draw(); });
+  $('#dirq').value = dirVue.t; $('#dirq').addEventListener('input', (e) => { dirVue.t = e.target.value; draw(); });
+  $('#dirp').addEventListener('click', () => print());
+  $('#dira').addEventListener('click', () => { for (const k of Object.keys(cache)) delete cache[k]; listVieille = true; view.innerHTML = SK('Actualisation…'); renderDirection(); });
+  $('#dirx').addEventListener('click', async () => {
+    try {
+      toast('Préparation du fichier…'); const XL = await loadXLSX(), wb = XL.utils.book_new(), add = (nom, l) => XL.utils.book_append_sheet(wb, XL.utils.aoa_to_sheet(l), nom);
+      add('Affaires', [['État', 'N°', 'Affaire', 'Client', 'Responsable', 'Marché HT', 'Facturé HT', 'Marge prévue', 'Marge %', 'Marge fiable', 'Points', 'Non saisi'], ...choix().map((r) => [DIR_FEU[r.feu][0], r.c.ref_code, r.c.nom, r.c.client || '', r.resp, r2(r.R.K.marche), r2(r.R.K.facture), r2(r.R.K.marge), Math.round(r.R.K.mpct * 1000) / 10, incomplet(r.X) ? 'non' : 'oui', r.points.map((p) => p.texte).join(' | '), r.manque.map((m) => m[1]).join(', ')])]);
+      add('Actions', [['N°', 'Affaire', 'Action', 'Pour', 'Échéance', 'Priorité', 'Demandée le', 'Faite le', 'Réponse'], ...actions.map((x) => [x.r.c.ref_code, x.r.c.nom, x.a.texte, x.a.pour || '', x.a.echeance || '', x.a.priorite || '', x.a.cree_le || '', x.a.fait_le || '', x.a.reponse || ''])]);
+      XL.writeFile(wb, `direction_${auj()}.xlsx`);
+    } catch (e) { toast('Export impossible : ' + e.message, true, 4000); }
+  });
+  draw();
+}
+
+async function renderAFaire() {
+  view.innerHTML = SK('Chargement de ce qui reste à faire…');
+  let els, deb, fiches, cartes, suivis;
+  try {
+    [els, deb, fiches, cartes, suivis] = await Promise.all([
+      tousLes(() => db.from('elements').select('*').order('id')),
+      tousLes(() => db.from('commandes_achats').select(COLS_ACH).order('id')),
+      tousLes(() => db.from('fiches_ftm').select('*').order('chantier_id')),
+      q(db.from('elan_cards').select('id,title,due_date,done,chantier_id,archived').eq('done', false).eq('archived', false)).catch(() => []),
+      q(db.from('saisies').select('*').eq('cle', 'direction'))]);
   } catch (e) { view.innerHTML = `<div class="loading">Page indisponible : ${esc(e.message)}</div>`; return; }
   if (cur.page !== 'afaire') return;
   const ch = new Map(LIST.map((c) => [c.id, c])), dans = (j) => new Date(Date.now() + j * 864e5).toISOString().slice(0, 10), bientot = dans(14);
@@ -2496,7 +2615,8 @@ async function renderAFaire() {
     else if (x.retard) ajoute('relancer', f.chantier_id, `${x.num} · ${x.objet}`, x.o.envoi_date || x.date, x.montant, 'ftm', true);
   }
   for (const t of cartes) if (t.chantier_id && t.due_date) ajoute('tache', t.chantier_id, t.title, t.due_date, 0, 'taches', t.due_date < auj());
-  const TYPES = [['commander', 'À commander'], ['livrer', 'Livraisons attendues'], ['payer', 'À payer'], ['facturer', 'FTM à facturer'], ['relancer', 'FTM à relancer'], ['tache', 'Tâches datées']];
+  for (const x of suivis) for (const a of (x.valeur || {}).actions || []) if (!a.fait_le) ajoute('direction', x.chantier_id, a.texte + (a.pour ? ' · pour ' + a.pour : ''), a.echeance, 0, 'synthese', dirRetard(a));
+  const TYPES = [['direction', 'Demandé par la direction'], ['commander', 'À commander'], ['livrer', 'Livraisons attendues'], ['payer', 'À payer'], ['facturer', 'FTM à facturer'], ['relancer', 'FTM à relancer'], ['tache', 'Tâches datées']];
   const vue = {type: (TYPES.find(([k]) => A.some((a) => a.type === k && ch.has(a.chantier_id))) || TYPES[0])[0], ch: '', per: ''};
   let limite = 300;
   const V = () => A.filter((a) => ch.has(a.chantier_id) && (!vue.ch || a.chantier_id === vue.ch) && (!vue.per || (vue.per === 'retard' ? a.retard : !!a.date && a.date <= bientot)));
