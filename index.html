@@ -300,6 +300,7 @@ td{border-bottom-color:#eef0f2}
 .tip{border-radius:12px}
 .al{padding:12px 20px}
 @media(max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.racc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}.racc span{font-size:12px;font-weight:600;background:var(--panel,#fff);border:1px solid var(--line);border-radius:5px;padding:4px 8px}@media print{.racc{display:none}}
 @media(min-width:821px){.tabs{display:flex!important;flex-wrap:wrap;width:fit-content}}
 @media(max-width:820px){.top{padding:18px 16px 0}.content{padding:16px 16px 40px}.th h1{font-size:23px}.tabs{display:flex}.kpis{gap:10px}.kpi,.kpi:nth-child(n){padding:14px}.kpi .v{font-size:21px}.seg{max-width:100%;overflow-x:auto;scrollbar-width:none}.seg button{white-space:nowrap;flex:none}.bar>.leg{display:none}}
 /* ===== v3 : animations, squelettes, mode sombre, cartes mobiles ===== */
@@ -1253,11 +1254,42 @@ function renderChantier(anim) {
   $('#pdf').addEventListener('click', () => print());
   const pane = $('#pane');
   const PARTS = {synthese: [['synthese', tSynthese]], bilan: [['bilan', tBilan]], bilanachat: [['bilanachat', tAchats]], achats: [['retro', tRetro], ['commandes', tCommandes]], facturation: [['factclient', tFactClient], ['facturation', tFacturation], ['tresorerie', tTreso]], heures: [['heures', tHeures]], raf: [['raf', tRaf]], portes: [['portes', tPortes]], devis: [['devis', tDevis]], fiche: [['fiche', tFiche]], ftm: [['ftm', tFtm]], journal: [['journal', tJournal]], taches: [['taches', tTaches]], documents: [['documents', tDocs]], elements: [['elements', tElements]]}[cur.tab];
-  pane.innerHTML = PARTS.map(([k]) => `<section class="tsec" id="sec-${k}"></section>`).join('');
+  pane.innerHTML = barreRacc() + PARTS.map(([k]) => `<section class="tsec" id="sec-${k}"></section>`).join('');
+  $$('[data-racc]', pane).forEach((b) => b.addEventListener('click', () => { const [, o, p] = RACC[cur.tab][+b.dataset.racc]; allerVers(o, p); }));
   PARTS.forEach(([k, f]) => f($('#sec-' + k), X, R));
   if (cur.sec) { const s = $('#sec-' + cur.sec); cur.sec = null; if (s) setTimeout(() => s.scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'start'}), 60); }
   if (!animPending) { tabPrev = null; placerOnglet(); }
 }
+/* ---------- raccourcis : passer d'un onglet à l'autre avec le bon filtre ---------- */
+const vers = {porte: '', fam: ''};
+/* [libellé, onglet ou #/page, préparation] */
+const RACC = {
+  synthese: [['Éléments à commander', 'elements', {el: 'acommander'}], ['Débours et dates d’achat', 'achats'], ['Bilan', 'bilan'], ['Pointage', 'heures']],
+  fiche: [['Documents', 'documents'], ['Devis des portes', 'portes'], ['Actions de la direction', '#/direction']],
+  heures: [['Reste à faire MO', 'raf'], ['Bilan', 'bilan'], ['Saisir des heures', '#/pointer']],
+  bilanachat: [['Débours et commandes', 'achats'], ['Éléments à commander', 'elements', {el: 'acommander'}], ['Fiche devis', 'devis'], ['Bilan', 'bilan']],
+  bilan: [['Bilan achat par famille', 'bilanachat'], ['Pointage', 'heures'], ['Reste à faire MO', 'raf'], ['Facturation client', 'facturation']],
+  raf: [['Pointage', 'heures'], ['Bilan', 'bilan']],
+  facturation: [['FTM à facturer', 'ftm'], ['Bilan', 'bilan'], ['Fiche devis', 'devis']],
+  achats: [['Éléments à commander', 'elements', {el: 'acommander'}], ['Bilan achat par famille', 'bilanachat'], ['Planning achats du chantier', '#/achats', {plan: 1}], ['À faire', '#/afaire']],
+  devis: [['Devis des portes', 'portes'], ['Bilan achat par famille', 'bilanachat'], ['Facturation client', 'facturation']],
+  portes: [['Fiche FTM', 'ftm'], ['Profilés et éléments', 'elements'], ['Débours et commandes', 'achats'], ['Fiche devis', 'devis']],
+  ftm: [['Devis des portes', 'portes'], ['Facturation client', 'facturation'], ['Toutes les FTM', '#/fiches']],
+  documents: [['Fiche chantier', 'fiche'], ['Devis des portes', 'portes']],
+  elements: [['En retard', 'elements', {el: 'retard'}], ['À payer', 'elements', {el: 'apayer'}], ['Débours et commandes', 'achats'], ['Devis des portes', 'portes'], ['Planning achats du chantier', '#/achats', {plan: 1}]],
+  taches: [['À faire', '#/afaire'], ['Direction', '#/direction']],
+  journal: [['Historique de toutes les affaires', '#/journal']]
+};
+function allerVers(onglet, p = {}) {
+  if (p.el !== undefined) { elVue.filtre = p.el; elVue.t = p.t || ''; }
+  if (p.plan) { plan.ch = cur.id; plan.fam = ''; plan.per = 'tout'; }
+  if (p.porte !== undefined) vers.porte = p.porte;
+  if (p.fam !== undefined) { vers.fam = p.fam; filt.fam = p.fam; filt.st = ''; filt.q = ''; filt.chk = false; }
+  closeDrawer();
+  const h = onglet.startsWith('#') ? onglet : '#/c/' + cur.id + '/' + onglet;
+  if (location.hash === h) rerender(); else location.hash = h;
+}
+const barreRacc = () => `<nav class="racc" aria-label="Raccourcis"><span>Aller à</span>${(RACC[cur.tab] || []).map(([l], i) => `<button type="button" class="btn sec sm" data-racc="${i}">${l} →</button>`).join('')}</nav>`;
 const rerender = () => { const y = scrollY; renderChantier(false); renderNav(); scrollTo(0, y); };
 async function apresSaisie() { await majMarge(cur.id); toast('Enregistré'); rerender(); }
 
@@ -1266,7 +1298,7 @@ let lastFocus = null;
 function openDrawer(html, onReady) {
   const d = $('#drawer'), s = $('#scrim'); lastFocus = document.activeElement;
   d.innerHTML = html; d.hidden = false; s.hidden = false;
-  requestAnimationFrame(() => { d.classList.add('on'); s.classList.add('on'); const f = d.querySelector('input,select,textarea,button:not(.x)'); if (f) f.focus(); });
+  requestAnimationFrame(() => { if (d.hidden) return; d.classList.add('on'); s.classList.add('on'); const f = d.querySelector('input,select,textarea,button:not(.x)'); if (f) f.focus(); });
   $$('.x,[data-close]', d).forEach((b) => b.addEventListener('click', () => closeDrawer()));
   if (onReady) onReady(d);
 }
@@ -1498,6 +1530,7 @@ function drawerFamille(f) {
   openDrawer(`<form id="ffam" style="display:contents">${dhead(esc(f), x.groupe === 'devis' ? 'Famille du devis' : 'Hors devis')}
   <div class="db">
     <dl class="dl"><dt>Budget achat</dt><dd>${E(x.budget)}</dd><dt>Total dépense prévue</dt><dd>${E(x.dep)}</dd><dt>Marge</dt><dd${sgn(x.marge)}>${E(x.marge)} · ${P(x.mpct)}</dd><dt>Objectif direction</dt><dd>${E(x.obj)}</dd><dt>État</dt><dd>${etat(x.etat) || '—'}</dd></dl>
+    <div class="racc"><button type="button" class="btn sec sm" data-vf="achats">Voir ses débours et commandes →</button><button type="button" class="btn sec sm" data-vf="devis">Voir le devis →</button></div>
     ${x.groupe === 'devis' ? `<label class="fld"><span>Marge prévue sur cette famille (%)</span><input class="in" name="mp" type="number" step="0.5" value="${r2(x.mp * 100)}"><small>Vide = objectif direction de l'affaire (${P(R.par.objectif)}).</small></label>` : ''}
     ${DL.length ? `<div><div class="fld"><span>Lignes du devis</span></div><table class="mini"><tbody>${DL.map((d) => `<tr><td class="l w">${esc(d.designation)} <span class="b ${d.type === 'Cde de base' ? 'acc' : 'warn'}">${d.type === 'Cde de base' ? 'base' : esc(d.type)}</span></td><td>${E(+d.appro)}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <div><div class="fld"><span>Commandes et factures Graneet (${C.length + SC.length})</span></div><table class="mini"><thead><tr><th class="l">N° / fournisseur</th><th>Cde</th><th>Facturé</th><th>Reste</th></tr></thead><tbody>
@@ -1507,6 +1540,7 @@ function drawerFamille(f) {
     <div><div class="fld"><span>Reste à engager</span></div><table class="mini"><tbody>${RA.map((r) => `<tr><td class="l w">${esc(r.designation || '—')}<span class="sm">${esc(r.fournisseur || '')}</span></td><td><span class="man">${E(+r.montant)}</span></td></tr>`).join('') || '<tr><td class="empty">Rien.</td></tr>'}</tbody></table>
       <button class="btn sec sm" type="button" id="ffadd" style="margin-top:8px">+ Ajouter un reste à engager</button></div>
   </div>${x.groupe === 'devis' ? dfoot() : '<div class="df"><span style="flex:1"></span><button class="btn sec" type="button" data-close>Fermer</button></div>'}</form>`, (d) => {
+    $$('[data-vf]', d).forEach((b) => b.addEventListener('click', () => allerVers(b.dataset.vf, {fam: f})));
     $('#ffadd', d).addEventListener('click', () => drawerRae({famille: f, _new: true}));
     $('#ffam', d).addEventListener('submit', async (ev) => { ev.preventDefault(); const v = ev.target.mp.value;
       try { await saveSaisie(cur.id, 'famille:' + f, {marge_prevue: v === '' ? null : +v / 100}); closeDrawer(); await apresSaisie(); } catch (e) { toast('Non enregistré : ' + e.message, true); } });
@@ -1604,11 +1638,20 @@ async function tRetro(pane, X, R) {
   const T = (k) => r2(lignesFam.reduce((s, x) => s + x[k], 0));
   pane.innerHTML = `<div class="kpis">${kpi('Budget achats du devis', E0(T('budget')), 'Part appro, base et avenants')}${kpi('Débours prévus', E0(T('deb')), T('budget') ? P(T('deb') / T('budget')) + ' du budget' : '', T('deb') > T('budget') && T('budget') > 0, true)}${kpi('Commandé', E0(T('cmd')), 'Facturé ' + E0(T('fac')) + ' · reste ' + E0(T('reste')))}${kpi('Alertes d\'achat', String(nbA), L.filter(retardAch).length + ' en retard')}</div>
   ${carteFTM(aPrendre)}
-  <div class="card"><div class="hd"><h2>Suivi par famille</h2><span class="sub">Budget du devis comparé aux commandes et à ce qui reste à commander</span></div><div class="tw"><table class="dense"><thead><tr><th class="l">Famille</th><th>Budget devis</th><th>Commandé</th><th>Reste à commander</th><th>Total prévu</th><th>Facturé</th><th>Marge sur budget</th><th class="l">Consommé</th></tr></thead><tbody>${lignesFam.map((x) => { const e = r2(x.budget - x.deb), t = x.budget > 0 ? x.deb / x.budget : x.deb > 0 ? 2 : 0; return `<tr><td class="l">${esc(x.fa)}${x.al ? ` <span class="b bad">${x.al}</span>` : ''}</td><td>${E(x.budget)}</td><td>${E(x.cmd)}</td><td>${E(x.reste)}</td><td>${E(x.deb)}</td><td>${E(x.fac)}</td><td${sgn(e)}>${E(e)}</td><td class="l"><span style="display:inline-block;width:90px;vertical-align:middle" class="gauge ${t > 1 ? 'bad' : t > 0.85 ? 'warn' : 'ok'}"><i style="width:${Math.min(t, 1) * 100}%"></i></span> <small>${x.budget > 0 ? P(t) : x.deb > 0 ? 'hors devis' : '—'}</small></td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">Aucune famille.</td></tr>'}</tbody><tfoot><tr class="tot"><td class="l">Total</td><td>${E(T('budget'))}</td><td>${E(T('cmd'))}</td><td>${E(T('reste'))}</td><td>${E(T('deb'))}</td><td>${E(T('fac'))}</td><td${sgn(T('budget') - T('deb'))}>${E(r2(T('budget') - T('deb')))}</td><td></td></tr></tfoot></table></div></div>
+  <div class="card"><div class="hd"><h2>Suivi par famille</h2><span class="sub">Budget du devis comparé aux commandes et à ce qui reste à commander</span></div><div class="tw"><table class="dense"><thead><tr><th class="l">Famille</th><th>Budget devis</th><th>Commandé</th><th>Reste à commander</th><th>Total prévu</th><th>Facturé</th><th>Marge sur budget</th><th class="l">Consommé</th></tr></thead><tbody>${lignesFam.map((x) => { const e = r2(x.budget - x.deb), t = x.budget > 0 ? x.deb / x.budget : x.deb > 0 ? 2 : 0; return `<tr class="click" data-rf="${esc(x.fa)}" tabindex="0" title="Voir les débours de cette famille"><td class="l">${esc(x.fa)}${x.al ? ` <span class="b bad">${x.al}</span>` : ''}</td><td>${E(x.budget)}</td><td>${E(x.cmd)}</td><td>${E(x.reste)}</td><td>${E(x.deb)}</td><td>${E(x.fac)}</td><td${sgn(e)}>${E(e)}</td><td class="l"><span style="display:inline-block;width:90px;vertical-align:middle" class="gauge ${t > 1 ? 'bad' : t > 0.85 ? 'warn' : 'ok'}"><i style="width:${Math.min(t, 1) * 100}%"></i></span> <small>${x.budget > 0 ? P(t) : x.deb > 0 ? 'hors devis' : '—'}</small></td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">Aucune famille.</td></tr>'}</tbody><tfoot><tr class="tot"><td class="l">Total</td><td>${E(T('budget'))}</td><td>${E(T('cmd'))}</td><td>${E(T('reste'))}</td><td>${E(T('deb'))}</td><td>${E(T('fac'))}</td><td${sgn(T('budget') - T('deb'))}>${E(r2(T('budget') - T('deb')))}</td><td></td></tr></tfoot></table></div></div>
   <div class="card"><div class="bar"><b>Détail des débours et dates d'achat</b><span class="sp"></span><button class="btn sec" type="button" id="rgen" title="Une ligne par famille du devis encore absente, au montant de la part appro">Reprendre le devis</button> <label class="btn sec" style="cursor:pointer">Importer Excel/CSV<input type="file" id="rimp" accept=".xlsx,.xlsm,.xls,.csv" hidden></label> <button class="btn sec" type="button" id="rcsv">Export CSV</button> <button class="btn" type="button" id="radd">+ Débours</button></div><div class="tw tall"><table class="dense"><thead><tr><th>Date d'achat</th><th class="l">Famille</th><th class="l">Désignation</th><th>Qté × PU</th><th>Montant HT</th><th>Facturé</th><th class="l">Fournisseur</th><th>Statut</th><th>Livraison</th><th>N° cde</th></tr></thead><tbody id="rbody">${L.map((o, i) => `<tr data-i="${i}" style="cursor:pointer"><td>${D(o.date_cible)}${badgeAl(o)}</td><td class="l">${esc(o.famille || '')}${o.type_devis && o.type_devis !== 'Cde de base' ? ` <span class="b warn">${esc(o.type_devis)}</span>` : ''}</td><td class="l">${esc(o.nom)}${o.commentaire ? `<br><small>${esc(o.commentaire)}</small>` : ''}</td><td>${o.quantite != null && o.prix_unitaire != null ? `${fr(+o.quantite, 2)} ${esc(o.unite || '')} × ${E(+o.prix_unitaire)}` : '—'}</td><td>${E(o.montant_ht)}</td><td>${E(o.montant_facture)}</td><td class="l">${esc(o.fournisseur || '')}</td><td>${badgeSt(o.statut)}</td><td>${D(o.date_livraison)}</td><td>${esc(o.num_commande || '')}</td></tr>`).join('') || '<tr><td colspan="10" class="empty">Aucun débours saisi. Partez de la fiche FTM ci-dessus, ou utilisez « Reprendre le devis ».</td></tr>'}</tbody><tfoot><tr class="tot"><td colspan="4">Total (hors annulées)</td><td>${E(somme(L))}</td><td>${E(T('fac'))}</td><td colspan="4"></td></tr></tfoot></table></div><div class="ft">Alerte quand aujourd'hui atteint la date d'achat moins le délai de rappel, tant que le statut est « À commander » ou « Demande de prix ». Destinataires du récap mail : page <a href="#/achats">Planning achats</a>.</div></div>`;
   $('#radd', pane).onclick = () => drawerAchat({statut: 'À commander', delai_rappel: 14, type_devis: 'Cde de base'}, R.famsDevis);
   $('#rcsv', pane).onclick = () => csvDl('debours_' + (X.ch.ref_code || cur.id) + '.csv', L, CSV_ACH);
   $$('#rbody tr[data-i]', pane).forEach((tr) => tr.onclick = () => drawerAchat(L[+tr.dataset.i], R.famsDevis));
+  const tete = $('#radd', pane).closest('.bar');
+  const filtrer = (fa) => {
+    $$('#rbody tr[data-i]', pane).forEach((tr) => { tr.style.display = fa && (L[+tr.dataset.i].famille || 'Sans famille') !== fa ? 'none' : ''; });
+    const vieux = $('#rfam', pane); if (vieux) vieux.remove(); if (!fa) return;
+    tete.querySelector('b').insertAdjacentHTML('afterend', ` <button type="button" class="btn sec sm" id="rfam" title="Retirer le filtre">${esc(fa)} (${L.filter((o) => (o.famille || 'Sans famille') === fa).length}) ×</button>`);
+    $('#rfam', pane).onclick = () => filtrer('');
+  };
+  $$('tr[data-rf]', pane).forEach((tr) => { const go = () => { filtrer(tr.dataset.rf); tete.scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'start'}); }; tr.onclick = go; tr.onkeydown = (e) => { if (e.key === 'Enter') go(); }; });
+  if (vers.fam) { filtrer(vers.fam); vers.fam = ''; }
   $('#rgen', pane).onclick = () => reprendreDevis(X, L);
   const bf = $('#rftm', pane); if (bf) bf.onclick = () => ajouterDebours(aPrendre, `Ajouter ${aPrendre.length} débours depuis la fiche FTM ? Prix d'achat et dates seront à compléter.`);
   $('#rimp', pane).onchange = (e) => e.target.files[0] && importerDebours(e.target.files[0], L);
@@ -2425,7 +2468,7 @@ async function elImporter(ch, fichier, deja, fini) {
 const EL_CHAMPS = [['designation', 'Désignation'], ['reference', 'Repère / référence'], ['fournisseur', 'Fournisseur'], ['finition', 'Matière / finition'], ['batiment', 'Bâtiment'], ['zone', 'Zone / ouvrage'], ['niveau', 'Niveau'], ['plan', 'N° de plan'], ['hauteur', 'Hauteur', 'number'], ['largeur', 'Largeur', 'number'], ['quantite', 'Quantité', 'number'], ['unite', 'Unité'], ['prix_unitaire', 'Prix unitaire HT', 'number'], ['date_commande', 'Commande (prévue ou passée)', 'date'], ['num_commande', 'N° de commande'], ['date_livraison', 'Livraison', 'date'], ['date_pose', 'Pose', 'date'], ['facture_num', 'N° de facture fournisseur'], ['montant_facture', 'Montant facturé HT', 'number'], ['echeance', 'À payer avant le', 'date'], ['paye_le', 'Payé le', 'date'], ['note', 'Note']];
 function elFiche(ch, o, fini) {
   const neuf = !o.id;
-  openDrawer(`<form id="elf" style="display:contents">${dhead(neuf ? 'Nouvel élément' : esc(o.designation), neuf ? esc(ch.ref_code) : esc(`Modifié par ${o.modifie_par || '—'} le ${quand(o.modifie_le)}`))}<div class="db">${fl('Statut', `<select class="in" name="statut">${opts(EL_ST, o.statut || 'À commander')}</select>`)}<div class="ftm-grille">${EL_CHAMPS.map(([k, l, t]) => fl(l, `<input class="in" name="${k}" type="${t || 'text'}"${t === 'number' ? ' step="any"' : ''} value="${esc(o[k] ?? '')}"${k === 'designation' ? ' required' : ''}>`)).join('')}</div></div>${dfoot(neuf ? '' : '<button class="btn sec" type="button" id="del">Supprimer</button>')}</form>`, (d) => {
+  openDrawer(`<form id="elf" style="display:contents">${dhead(neuf ? 'Nouvel élément' : esc(o.designation), neuf ? esc(ch.ref_code) : esc(`Modifié par ${o.modifie_par || '—'} le ${quand(o.modifie_le)}`))}<div class="db">${fl('Statut', `<select class="in" name="statut">${opts(EL_ST, o.statut || 'À commander')}</select>`)}<div class="ftm-grille">${EL_CHAMPS.map(([k, l, t]) => fl(l, `<input class="in" name="${k}" type="${t || 'text'}"${t === 'number' ? ' step="any"' : ''} value="${esc(o[k] ?? '')}"${k === 'designation' ? ' required' : ''}>`)).join('')}</div>${!neuf && cur.id === ch.id ? `<div class="racc">${o.reference ? '<button type="button" class="btn sec sm" data-ve="porte">Voir la porte ' + esc(o.reference) + ' →</button>' : ''}<button type="button" class="btn sec sm" data-ve="achats">Débours du chantier →</button></div>` : ''}</div>${dfoot(neuf ? '' : '<button class="btn sec" type="button" id="del">Supprimer</button>')}</form>`, (d) => {
     const faire = async (p, ok) => { try { const r = await q(p); if (!neuf && Array.isArray(r) && !r.length) throw new Error('élément modifié entre-temps, rouvrez-le'); toast(ok); closeDrawer(); await fini(); } catch (e) { toast('Non enregistré : ' + e.message, true); } };
     $('#elf', d).addEventListener('submit', (ev) => {
       ev.preventDefault();
@@ -2433,6 +2476,7 @@ function elFiche(ch, o, fini) {
       for (const [k, , t] of EL_CHAMPS) { const x = String(fd.get(k) || '').trim(); v[k] = !x ? null : t === 'number' ? +x : x; }
       faire(neuf ? db.from('elements').insert(Object.assign({chantier_id: ch.id}, v)) : db.from('elements').update(v).eq('id', o.id).eq('version', o.version).select(), 'Élément enregistré');
     });
+    $$('[data-ve]', d).forEach((b) => b.addEventListener('click', () => b.dataset.ve === 'porte' ? allerVers('portes', {porte: o.reference}) : allerVers('achats')));
     const del = $('#del', d); if (del) del.onclick = () => confirm('Supprimer cet élément ?') && faire(db.from('elements').delete().eq('id', o.id).select(), 'Élément supprimé');
   });
 }
@@ -3048,9 +3092,10 @@ async function ftmVue(pane, ch, vue) {
   let puce = '';
   const trier = () => { const t = nrm($('#ftmf', pane).value); $$('.porte', pane).forEach((b) => { b.hidden = !b.dataset.t.includes(t) || (!!puce && !b.dataset.ftm.split(',').map((v) => v.trim()).includes(puce)); }); };
   $('#ftmf', pane).addEventListener('input', trier);
+  if (vers.porte && vue === 'portes') { $('#ftmf', pane).value = vers.porte; vers.porte = ''; trier(); }
   $$('.ftm-puces button', pane).forEach((b) => b.addEventListener('click', () => { puce = b.dataset.ref; $$('.ftm-puces button', pane).forEach((x) => x.setAttribute('aria-pressed', x === b)); trier(); }));
   $('#ftmp', pane).addEventListener('click', () => print());
-  const ouvrir = (p) => openDrawer(`<form id="ftmx" style="display:contents">${dhead(p.id ? esc(p.repere || 'Ouvrage') : p.ftm ? 'Nouvelle FTM' : 'Nouvel ouvrage', p.id ? 'Modifier' : 'Ajouter')}<div class="db">${(p.ftm ? FTM_LIGNE : FTM_PORTE).map(([t, L]) => `<fieldset class="ftm-groupe"><legend>${t}</legend><div class="ftm-grille">${L.map((d) => ftmChamp(d, p[d[0]])).join('')}</div></fieldset>`).join('')}
+  const ouvrir = (p) => openDrawer(`<form id="ftmx" style="display:contents">${dhead(p.id ? esc(p.repere || 'Ouvrage') : p.ftm ? 'Nouvelle FTM' : 'Nouvel ouvrage', p.id ? 'Modifier' : 'Ajouter')}<div class="db">${!p.ftm && p.repere && vue ? '<div class="racc"><button type="button" class="btn sec sm" id="velts">Voir les éléments de ce repère →</button></div>' : ''}${(p.ftm ? FTM_LIGNE : FTM_PORTE).map(([t, L]) => `<fieldset class="ftm-groupe"><legend>${t}</legend><div class="ftm-grille">${L.map((d) => ftmChamp(d, p[d[0]])).join('')}</div></fieldset>`).join('')}
     ${p.ftm ? '' : [['Équipements avant modification', 'av', p.avant, p.qte_avant, 'qa'], ['Équipements après modification', 'opt', p.options, p.qte, 'qn']].map(([t, nom, coches, qte, pre]) => `<fieldset class="ftm-groupe"><legend>${t}</legend><div class="ftm-opts">${[...new Set([...FTM_OPT, ...(coches || [])])].map((o) => `<label><input type="checkbox" name="${nom}" value="${esc(o)}"${(coches || []).includes(o) ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div><div class="ftm-grille" style="margin-top:10px">${FTM_QTE.map((o, i) => ftmChamp([pre + i, 'Quantité : ' + o.toLowerCase(), 'number'], (qte || {})[o])).join('')}</div></fieldset>`).join('') + (lots.length ? `<fieldset class="ftm-groupe"><legend>Coût par devis (€ HT)</legend><div class="ftm-grille">${lots.map((l) => ftmChamp(['part_' + l.id, esc(l.nom), 'number'], (p.parts || {})[l.id])).join('')}</div></fieldset>` : '')}</div>${dfoot(p.id ? '<button class="btn sec" type="button" id="dup">Dupliquer</button><button class="btn sec" type="button" id="del">Supprimer</button>' : '')}</form>`, (d) => {
     const fin = async (fn, ok) => { if (await ecrire(fn, ok)) closeDrawer(); };
     const lire = () => { const fd = new FormData($('#ftmx', d)), o = {}; (p.ftm ? FTM_LIGNE : FTM_PORTE).forEach(([, L]) => L.forEach(([k]) => { o[k] = String(fd.get(k) ?? '').trim(); }));
@@ -3062,6 +3107,7 @@ async function ftmVue(pane, ch, vue) {
       return o; };
     $('#ftmx', d).addEventListener('submit', (ev) => { ev.preventDefault(); const o = lire(); fin((x) => { const a = x.portes.find((y) => y.id === p.id); if (a) Object.assign(a, o); else x.portes.push({id: ftmId(), ...(p.ftm ? {ftm: true} : {}), ...o}); }, p.ftm ? 'FTM enregistrée' : 'Ouvrage enregistré'); });
     const del = $('#del', d); if (del) del.onclick = () => confirm(p.ftm ? 'Supprimer cette FTM de la fiche ?' : 'Supprimer cet ouvrage de la fiche ?') && fin((x) => { x.portes = x.portes.filter((y) => y.id !== p.id); }, 'Ouvrage supprimé');
+    const ve = $('#velts', d); if (ve) ve.onclick = () => allerVers('elements', {el: '', t: p.repere});
     const dup = $('#dup', d); if (dup) dup.onclick = () => { const o = lire(); fin((x) => { x.portes.push({id: ftmId(), ...(p.ftm ? {ftm: true} : {}), ...o, repere: o.repere + ' (copie)'}); }, 'Ouvrage dupliqué'); };
   });
   $('#ftma', pane).addEventListener('click', () => ouvrir({}));
