@@ -1624,7 +1624,7 @@ const mailsRefuses = (v) => lireMails(v).filter((m) => !/^[^@<>"']+@groupetib\.f
 async function choixMails(racine) {
   const champ = $('[name=alerte_emails]', racine); if (!champ) return;
   champ.placeholder = 'prenom.nom@groupetib.fr';
-  champ.insertAdjacentHTML('afterend', '<small>Ces personnes reçoivent l’alerte de cette ligne, en plus des destinataires généraux.</small><span class="racc" data-mails style="margin:6px 0 0"></span>');
+  champ.insertAdjacentHTML('afterend', '<small>Ces personnes reçoivent un mail quand la date approche. Sans adresse, aucun mail n’est envoyé.</small><span class="racc" data-mails style="margin:6px 0 0"></span>');
   let L = []; try { L = (await q(db.from('profils').select('email').order('email'))).map((p) => p.email).filter(Boolean); } catch (e) { return; }
   const boite = $('[data-mails]', racine); if (!boite) return;
   boite.innerHTML = L.map((m) => `<button type="button" class="btn sec sm" data-m="${esc(m)}">+ ${esc(m.split('@')[0])}</button>`).join('');
@@ -1748,12 +1748,12 @@ function drawerAchat(o, fams = []) {
 const plan = {ch: '', fam: '', per: 'tout'};
 async function renderPlanning() {
   view.innerHTML = SK('Chargement du planning…');
-  let L, dest;
+  let L;
   try {
-    [L, dest] = await Promise.all([q(db.from('commandes_achats').select(COLS_ACH).order('date_cible', {nullsFirst: false})), q(db.from('parametres').select('valeur').eq('cle', 'emails_notification'))]);
+    L = await q(db.from('commandes_achats').select(COLS_ACH).order('date_cible', {nullsFirst: false}));
   } catch (e) { view.innerHTML = `<div class="loading">Planning indisponible : ${esc(e.message)}</div>`; return; }
   if (cur.page !== 'achats') return;
-  const nomCh = new Map(LIST.map((c) => [c.id, c])), mails = (dest[0] && dest[0].valeur) || [];
+  const nomCh = new Map(LIST.map((c) => [c.id, c]));
   const dans = (j) => { const d = new Date(); d.setDate(d.getDate() + j); return d.toISOString().slice(0, 10); };
   const now = new Date(), mois = Array.from({length: 7}, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth() + i, 1); return [d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), d.toLocaleDateString('fr-FR', {month: 'short', year: '2-digit'})]; });
   const fams = [...new Set(L.map((o) => o.famille).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'fr'));
@@ -1772,15 +1772,8 @@ async function renderPlanning() {
   };
   view.innerHTML = `<div class="top"><div class="crumb">Groupe TIB</div><div class="th"><h1>Planning achats<div class="meta">Débours à acheter, toutes affaires</div></h1></div><div style="height:16px"></div></div><div class="content">
     <div class="card"><div class="bar">${sel('pch', plan.ch, [['', 'Toutes les affaires'], ...LIST.filter((c) => L.some((o) => o.chantier_id === c.id)).map((c) => [c.id, c.ref_code + ' · ' + c.nom])])} ${sel('pfam', plan.fam, [['', 'Toutes les familles'], ...fams.map((x) => [x, x])])} ${sel('pper', plan.per, [['tout', 'Toutes les dates'], ['retard', 'En retard'], ['14', 'Sous 14 jours'], ['30', 'Sous 30 jours'], ['90', 'Sous 90 jours'], ['sans', 'Sans date']])}</div></div>
-    <div id="plz"></div>
-    <div class="card"><div class="hd"><h2>Destinataires du récap chaque matin (s’il y a des alertes)</h2><span class="sub">Une adresse par ligne</span></div><div class="bd"><textarea class="in" id="pmails" rows="3" style="width:100%;max-width:420px">${esc(mails.join('\n'))}</textarea><div style="margin-top:8px"><button class="btn" type="button" id="pmsave">Enregistrer les adresses</button></div></div></div></div>`;
+    <div id="plz"></div></div>`;
   [['pch', 'ch'], ['pfam', 'fam'], ['pper', 'per']].forEach(([id, k]) => $('#' + id).onchange = (e) => { plan[k] = e.target.value; draw(); });
-  $('#pmsave').onclick = async () => {
-    const v = $('#pmails').value.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean), faux = v.filter((x) => !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(x));
-    if (faux.length) return toast('Adresse invalide : ' + faux[0], true);
-    const {error} = await db.from('parametres').upsert({cle: 'emails_notification', valeur: v, modifie_le: new Date().toISOString()});
-    toast(error ? 'Non enregistré : ' + error.message : 'Destinataires enregistrés', !!error);
-  };
   draw();
 }
 async function tFactClient(pane) {
